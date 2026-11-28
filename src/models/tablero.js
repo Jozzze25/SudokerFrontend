@@ -116,13 +116,14 @@ const contarPistas = (grilla) => grilla.flat().filter((v) => v !== 0).length;
  * Si el backend usa otros nombres de campo, solo se ajusta aquí.
  */
 export function crearPuzzle(dto) {
-  const inicial = aGrilla(dto.grilla_inicial ?? dto.puzzle ?? dto.initial ?? dto.grid);
-  const dtoSolucion = dto.solucion ?? dto.solution ?? null;
+  const inicial = aGrilla(dto.initial_grid ?? dto.grilla_inicial ?? dto.puzzle ?? dto.grid);
+  const dtoSolucion = dto.solution_grid ?? dto.solucion ?? dto.solution ?? null;
   const nivel = nivelDeDificultad(dto.dificultad ?? dto.difficulty);
   return {
     fecha: dto.fecha ?? dto.date ?? hoyISO(),
     nivel,
     dificultad: NIVELES[nivel - 1],
+    claveDificultad: dto.difficulty ?? null, // valor del enum del backend (EASY | MEDIUM | HARD)
     inicial,
     solucion: dtoSolucion ? aGrilla(dtoSolucion) : null,
     pistas: dto.pistas ?? dto.clues ?? contarPistas(inicial),
