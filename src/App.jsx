@@ -67,6 +67,7 @@ export default function App() {
           onPausa={game.alternarPausa}
           onRevisar={game.revisar}
           onResolver={MODO_DEV ? game.resolver : undefined}
+          onTerminar={game.terminar}
           onInicio={irInicio}
         />
       );

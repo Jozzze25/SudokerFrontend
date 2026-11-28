@@ -28,6 +28,7 @@ export default function Game({
   onPausa,
   onRevisar,
   onResolver, // solo llega en la ruta /dev
+  onTerminar,
   onInicio,
 }) {
   // Teclado físico: 1-9, borrar, flechas y "N" para notas.
@@ -188,10 +189,16 @@ export default function Game({
             </div>
           </div>
 
-          {onResolver && (
-            <button className="btn btn-naranja" onClick={onResolver} disabled={pausado}>
-              <Icono nombre="check" size={18} /> Resolver
+          {partida.bloqueada ? (
+            <button className="btn btn-naranja" onClick={onTerminar}>
+              <Icono nombre="trofeo" size={18} /> Terminar
             </button>
+          ) : (
+            onResolver && (
+              <button className="btn btn-naranja" onClick={onResolver} disabled={pausado}>
+                <Icono nombre="check" size={18} /> Resolver
+              </button>
+            )
           )}
 
           <p className="ayuda solo-desktop">
