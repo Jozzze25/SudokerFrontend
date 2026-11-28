@@ -212,6 +212,18 @@ export function borrarCelda(partida, puzzle) {
   return { ...partida, valores, notas, conflictos: [] };
 }
 
+/** Rellena el tablero con la solución del puzzle (solo para el modo /dev). */
+export function resolverPartida(partida, puzzle) {
+  if (!puzzle.solucion) return partida;
+  return {
+    ...partida,
+    valores: clonar(puzzle.solucion),
+    notas: Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => [])),
+    seleccion: null,
+    conflictos: [],
+  };
+}
+
 // ------------------------------------------------------ validaciones locales
 
 /** Grupos de 9 celdas: 9 filas + 9 columnas + 9 cajas 3x3. */
