@@ -38,51 +38,55 @@ export const slugTecnica = (t) =>
     Intuición: 'intuicion',
   })[nombreTecnica(t)] ?? 'otra';
 
+/** Valor del enum Technique del backend (core/models/types/technique.py). */
+const CLAVE_API_TECNICA = {
+  Candidatos: 'CANDIDATES',
+  Eliminación: 'ELIMINATION',
+  'Prueba y error': 'TRIAL_AND_ERROR',
+  Intuición: 'INTUITION',
+};
+
+/** "Prueba y error" -> "TRIAL_AND_ERROR". Para "Todas" (o algo desconocido) devuelve undefined. */
+export const claveApiTecnica = (t) => CLAVE_API_TECNICA[nombreTecnica(t)];
+
 /** Un registro del ranking. */
 export function crearRegistro(dto) {
   return {
     posicion: Number(dto.posicion ?? dto.position ?? 0),
     jugador: dto.jugador ?? dto.player ?? dto.username ?? 'anónimo',
-    segundos: Number(dto.segundos ?? dto.tiempo ?? dto.seconds ?? dto.time ?? 0),
+    segundos: Number(dto.segundos ?? dto.time_seconds ?? dto.seconds ?? dto.time ?? 0),
     tecnica: nombreTecnica(dto.tecnica ?? dto.technique),
-    esActual: Boolean(dto.esActual ?? dto.es_actual ?? dto.is_current ?? false),
+    esActual: Boolean(dto.esActual ?? dto.is_me ?? dto.is_current ?? false),
   };
 }
 
-/** Lista del backend -> registros ordenados por tiempo, con posición 1..n. */
-export function crearRanking(lista = []) {
-  return lista
-    .map(crearRegistro)
-    .sort((a, b) => a.segundos - b.segundos)
-    .map((r, i) => ({ ...r, posicion: i + 1 }));
+/**
+ * RankingResponse del backend -> registros. Se respeta la posición que calcula
+ * el servidor (es global aunque la lista venga filtrada por técnica).
+ */
+export function crearRanking(dto) {
+  const lista = Array.isArray(dto) ? dto : dto?.entries ?? [];
+  return lista.map(crearRegistro).sort((a, b) => a.posicion - b.posicion || a.segundos - b.segundos);
 }
 
-/** Devuelve las filas según el filtro activo (conservan su posición global). */
-export function filtrarPorTecnica(registros, filtro = FILTRO_TODAS) {
-  if (filtro === FILTRO_TODAS) return registros;
-  return registros.filter((r) => r.tecnica === filtro);
-}
-
-/** { Todas: 12, Candidatos: 4, ... } para los números de los botones de filtro. */
-export function contarPorTecnica(registros) {
-  const conteos = { [FILTRO_TODAS]: registros.length };
-  for (const t of TECNICAS) conteos[t] = registros.filter((r) => r.tecnica === t).length;
+/** { Todas: 12, Candidatos: 4, ... } para los números de los botones de filtro (technique_counts del backend). */
+export function contarPorTecnica(dto) {
+  const conteos = { [FILTRO_TODAS]: Number(dto?.total_players ?? 0) };
+  for (const t of TECNICAS) conteos[t] = 0;
+  Object.entries(dto?.technique_counts ?? {}).forEach(([clave, n]) => {
+    const t = nombreTecnica(clave);
+    if (t in conteos && t !== FILTRO_TODAS) conteos[t] += Number(n) || 0;
+  });
   return conteos;
 }
 
 /** Datos del resumen superior: puesto, tiempo del jugador y mejor tiempo. */
-export function resumenRanking(registros) {
-  const yo = registros.find((r) => r.esActual);
+export function resumenRanking(dto) {
   return {
-    puesto: yo ? yo.posicion : null,
-    tiempo: yo ? yo.segundos : null,
-    mejorTiempo: registros.length ? registros[0].segundos : null,
+    puesto: dto?.my_position ?? null,
+    tiempo: dto?.my_time ?? null,
+    mejorTiempo: dto?.best_time ?? null,
   };
-}
-
-/** Puesto que tendría un tiempo dado frente a los registros actuales (para la pantalla de resultado). */
-export function calcularPuestoProvisional(registros, segundos) {
-  return 1 + registros.filter((r) => !r.esActual && r.segundos < segundos).length;
 }
 
 export const formatearPuesto = (n) => (n == null ? '—' : `${n}.º`);
