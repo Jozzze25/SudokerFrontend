@@ -19,12 +19,12 @@ import {
   seleccionarCelda,
   tableroLleno,
 } from '../models/tablero.js';
-import { calcularPuestoProvisional, crearRanking } from '../models/ranking.js';
+import { claveApiTecnica } from '../models/ranking.js';
 import {
-  JUGADOR_ACTUAL,
-  enviarResultado,
+  DIFICULTAD,
+  enviarPuntaje,
+  enviarTecnica,
   obtenerPuzzleDelDia,
-  obtenerRanking,
 } from '../services/puzzleService.js';
 
 export function useGameController({ onTerminar } = {}) {
@@ -34,7 +34,8 @@ export function useGameController({ onTerminar } = {}) {
   const [error, setError] = useState(null);
   const [mensaje, setMensaje] = useState(null); // { tipo: 'ok' | 'error', texto }
   const [terminada, setTerminada] = useState(false);
-  const [puesto, setPuesto] = useState(null); // puesto provisional
+  const [puesto, setPuesto] = useState(null); // puesto que devuelve el servidor al registrar el tiempo
+  const [puntaje, setPuntaje] = useState(null); // ScoreResponse del backend ({ id, position, ... })
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(false);
 
@@ -66,7 +67,9 @@ export function useGameController({ onTerminar } = {}) {
     setPartida({ ...crearPartida(puzzle), iniciada: true });
     setTerminada(false);
     setGuardado(false);
+    setPuntaje(null);
     setPuesto(null);
+    setError(null);
     setMensaje(null);
   }, [puzzle, partida?.iniciada, terminada]);
 
@@ -145,18 +148,32 @@ export function useGameController({ onTerminar } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [partida?.valores]);
 
-  // Al terminar: calcula el puesto provisional y avisa a la app para mostrar el Resultado.
+  /** Registra el tiempo en el servidor (valida la grilla). Devuelve el ScoreResponse o null. */
+  const registrarTiempo = useCallback(async () => {
+    if (puntaje) return puntaje;
+    if (!puzzle || !partida) return null;
+    try {
+      const respuesta = await enviarPuntaje({
+        fecha: puzzle.fecha,
+        dificultad: puzzle.claveDificultad ?? DIFICULTAD,
+        segundos: partida.segundos,
+        grilla: partida.valores,
+      });
+      setPuntaje(respuesta);
+      setPuesto(respuesta.position ?? null);
+      return respuesta;
+    } catch (e) {
+      setError(e.message);
+      return null;
+    }
+  }, [puntaje, puzzle, partida]);
+
+  // Al terminar: registra el tiempo (el servidor devuelve el puesto) y muestra el Resultado.
   useEffect(() => {
-    if (!terminada) return undefined;
-    let vivo = true;
-    const segundos = partida.segundos;
-    obtenerRanking({ fecha: puzzle?.fecha })
-      .then((dto) => vivo && setPuesto(calcularPuestoProvisional(crearRanking(dto), segundos)))
-      .catch(() => vivo && setPuesto(null));
+    if (!terminada) return;
+    setError(null);
+    registrarTiempo();
     onTerminarRef.current?.();
-    return () => {
-      vivo = false;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [terminada]);
 
@@ -165,18 +182,19 @@ export function useGameController({ onTerminar } = {}) {
     setPartida((p) => (p ? { ...p, tecnica } : p));
   }, []);
 
-  /** Envía tiempo + técnica al servidor. Devuelve true si se guardó. */
+  /** Guarda la técnica elegida (y el tiempo, si aún no se registró). Devuelve true si se guardó. */
   const guardarResultado = useCallback(async () => {
     if (guardado) return true;
     if (!partida?.tecnica) return false;
     setGuardando(true);
     setError(null);
     try {
-      await enviarResultado({
+      const registrado = await registrarTiempo();
+      if (!registrado) return false;
+      await enviarTecnica({
         fecha: puzzle.fecha,
-        jugador: JUGADOR_ACTUAL,
-        segundos: partida.segundos,
-        tecnica: partida.tecnica,
+        idPuntaje: registrado.id,
+        tecnica: claveApiTecnica(partida.tecnica),
       });
       setGuardado(true);
       return true;
@@ -186,7 +204,7 @@ export function useGameController({ onTerminar } = {}) {
     } finally {
       setGuardando(false);
     }
-  }, [guardado, partida, puzzle]);
+  }, [guardado, partida, puzzle, registrarTiempo]);
 
   // ------------------------------------------------------------------ salida
 
