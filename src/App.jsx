@@ -12,6 +12,9 @@ import Game from './views/Game.jsx';
 import Result from './views/Result.jsx';
 import Ranking from './views/Ranking.jsx';
 
+// Ruta /dev: igual que la app, pero el juego muestra un botón "Resolver" (para demos).
+const MODO_DEV = window.location.pathname.replace(/\/+$/, '') === '/dev';
+
 export default function App() {
   const [pantalla, setPantalla] = useState('home'); // 'home' | 'game' | 'result' | 'ranking'
 
@@ -63,6 +66,7 @@ export default function App() {
           onNotas={game.alternarNotas}
           onPausa={game.alternarPausa}
           onRevisar={game.revisar}
+          onResolver={MODO_DEV ? game.resolver : undefined}
           onInicio={irInicio}
         />
       );

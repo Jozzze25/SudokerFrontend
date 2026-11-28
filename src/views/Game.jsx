@@ -27,6 +27,7 @@ export default function Game({
   onNotas,
   onPausa,
   onRevisar,
+  onResolver, // solo llega en la ruta /dev
   onInicio,
 }) {
   // Teclado físico: 1-9, borrar, flechas y "N" para notas.
@@ -186,6 +187,12 @@ export default function Game({
               </button>
             </div>
           </div>
+
+          {onResolver && (
+            <button className="btn btn-naranja" onClick={onResolver} disabled={pausado}>
+              <Icono nombre="check" size={18} /> Resolver
+            </button>
+          )}
 
           <p className="ayuda solo-desktop">
             Toca una casilla y luego un número. Con «Notas» activado, anotas candidatos.

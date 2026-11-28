@@ -15,6 +15,7 @@ import {
   detectarConflictos,
   faltantesPorNumero,
   moverSeleccion,
+  resolverPartida,
   revisarPartida,
   seleccionarCelda,
   tableroLleno,
@@ -26,6 +27,9 @@ import {
   enviarTecnica,
   obtenerPuzzleDelDia,
 } from '../services/puzzleService.js';
+
+// El backend rechaza tiempos menores (RankingService.MIN_TIME_SECONDS).
+const SEGUNDOS_MINIMOS = 30;
 
 export function useGameController({ onTerminar } = {}) {
   const [puzzle, setPuzzle] = useState(null);
@@ -130,6 +134,19 @@ export function useGameController({ onTerminar } = {}) {
     }
   }, [partida]);
 
+  /**
+   * Solo modo /dev (demos): completa el tablero con la solución.
+   * Sube el tiempo al mínimo que acepta el servidor para que el registro no falle.
+   */
+  const resolver = useCallback(() => {
+    if (!puzzle?.solucion) return;
+    setPartida((p) =>
+      p && p.iniciada && !p.pausado
+        ? { ...resolverPartida(p, puzzle), segundos: Math.max(p.segundos, SEGUNDOS_MINIMOS) }
+        : p
+    );
+  }, [puzzle]);
+
   // El aviso desaparece solo.
   useEffect(() => {
     if (!mensaje) return undefined;
@@ -231,6 +248,7 @@ export function useGameController({ onTerminar } = {}) {
     borrar,
     alternarNotas,
     revisar,
+    resolver,
     elegirTecnica,
     guardarResultado,
   };
