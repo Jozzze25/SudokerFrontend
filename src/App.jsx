@@ -16,7 +16,10 @@ export default function App() {
   const [pantalla, setPantalla] = useState('home'); // 'home' | 'game' | 'result' | 'ranking'
 
   const game = useGameController({ onTerminar: () => setPantalla('result') });
-  const ranking = useRankingController({ fecha: game.puzzle?.fecha });
+  const ranking = useRankingController({
+    fecha: game.puzzle?.fecha,
+    dificultad: game.puzzle?.claveDificultad,
+  });
 
   // Al abrir la app se pide el puzzle del día (para la vista previa del inicio).
   useEffect(() => {
