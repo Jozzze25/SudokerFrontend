@@ -1,6 +1,8 @@
 // ============================================================================
 // services/puzzleService.js
-// ÚNICA capa del frontend que habla con el backend (FastAPI → api/puzzle_router.py).
+// ÚNICA capa del frontend que habla con el backend (FastAPI):
+//   api/puzzle_router.py   -> /puzzles
+//   api/ranking_router.py  -> /rankings
 // Las vistas y controladores NUNCA escriben URLs ni usan fetch directamente.
 //
 // Devuelve JSON "crudo". Quien lo convierte a objetos del dominio es models/.
@@ -9,16 +11,34 @@
 const API_URL = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '');
 const USAR_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
-// ⚠️ Rutas PROVISIONALES: se ajustan cuando tengamos puzzle_router.py.
-// Es el único lugar del frontend donde viven estas rutas.
+// Temporal: el DifficultyGrader del backend aún no está listo, así que se pide
+// siempre la misma dificultad (EASY | MEDIUM | HARD).
+export const DIFICULTAD = (import.meta.env.VITE_DIFFICULTY ?? 'MEDIUM').toUpperCase();
+
 export const ENDPOINTS = {
-  puzzleDiario: '/puzzles/daily', // GET  ?date=YYYY-MM-DD&difficulty=...
-  resultados: '/results',         // POST { date, player, seconds, technique }
-  ranking: '/ranking',            // GET  ?date=YYYY-MM-DD
+  puzzleDiario: () => '/puzzles/daily',                          // GET   ?difficulty=
+  puzzlePorFecha: (fecha) => `/puzzles/${fecha}`,               // GET   ?difficulty=
+  puntajes: (fecha) => `/rankings/${fecha}/scores`,             // POST  { player_id, username, difficulty, time_seconds, grid }
+  tecnica: (fecha, id) => `/rankings/${fecha}/scores/${id}`,    // PATCH { player_id, technique }
+  ranking: (fecha) => `/rankings/${fecha}`,                     // GET   ?difficulty=&technique=&player_id=
 };
 
-// Temporal: mientras no haya login, el jugador actual es fijo.
-export const JUGADOR_ACTUAL = 'nube_roja';
+// ------------------------------------------------------------- jugador actual
+// Mientras no haya login: nombre fijo + id aleatorio guardado en el navegador
+// (el backend no deja registrar dos tiempos con el mismo player_id).
+
+export const JUGADOR_ACTUAL = import.meta.env.VITE_USERNAME ?? 'nube_roja';
+
+const CLAVE_ID = 'sudoker.player_id';
+
+export function idJugador() {
+  let id = localStorage.getItem(CLAVE_ID);
+  if (!id) {
+    id = globalThis.crypto?.randomUUID?.() ?? `p-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(CLAVE_ID, id);
+  }
+  return id;
+}
 
 // ------------------------------------------------------------------ fetch base
 
@@ -47,7 +67,9 @@ async function peticion(ruta, { metodo = 'GET', cuerpo, params } = {}) {
     } catch {
       /* sin cuerpo JSON */
     }
-    throw new Error(detalle || `Error del servidor (${respuesta.status}).`);
+    const error = new Error(detalle || `Error del servidor (${respuesta.status}).`);
+    error.status = respuesta.status;
+    throw error;
   }
   return respuesta.json();
 }
@@ -55,27 +77,48 @@ async function peticion(ruta, { metodo = 'GET', cuerpo, params } = {}) {
 // ----------------------------------------------------------------- API pública
 
 /** Pide el puzzle diario. Si no se indica fecha, el backend usa la de hoy. */
-export function obtenerPuzzleDelDia({ fecha, dificultad } = {}) {
-  if (USAR_MOCK) return mock.puzzle(fecha);
-  return peticion(ENDPOINTS.puzzleDiario, { params: { date: fecha, difficulty: dificultad } });
+export function obtenerPuzzleDelDia({ fecha, dificultad = DIFICULTAD } = {}) {
+  if (USAR_MOCK) return mock.puzzle(fecha, dificultad);
+  const ruta = fecha ? ENDPOINTS.puzzlePorFecha(fecha) : ENDPOINTS.puzzleDiario();
+  return peticion(ruta, { params: { difficulty: dificultad } });
 }
 
-/** Envía el resultado de la partida (tiempo + técnica). */
-export function enviarResultado({ fecha, jugador, segundos, tecnica }) {
-  const cuerpo = { date: fecha, player: jugador, seconds: segundos, technique: tecnica };
-  if (USAR_MOCK) return mock.guardar({ fecha, jugador, segundos, tecnica });
-  return peticion(ENDPOINTS.resultados, { metodo: 'POST', cuerpo });
+/**
+ * Registra el tiempo de la partida. El backend valida la grilla contra la solución.
+ * Devuelve { id, username, puzzle_date, difficulty, time_seconds, technique, position }.
+ */
+export function enviarPuntaje({ fecha, dificultad = DIFICULTAD, segundos, grilla }) {
+  const cuerpo = {
+    player_id: idJugador(),
+    username: JUGADOR_ACTUAL,
+    difficulty: dificultad,
+    time_seconds: segundos,
+    grid: grilla,
+  };
+  if (USAR_MOCK) return mock.guardar(fecha, cuerpo);
+  return peticion(ENDPOINTS.puntajes(fecha), { metodo: 'POST', cuerpo });
 }
 
-/** Consulta el ranking del día. Devuelve una lista de registros (JSON crudo). */
-export function obtenerRanking({ fecha } = {}) {
-  if (USAR_MOCK) return mock.ranking();
-  return peticion(ENDPOINTS.ranking, { params: { date: fecha } });
+/** Guarda la técnica (CANDIDATES | ELIMINATION | TRIAL_AND_ERROR | INTUITION) de un puntaje ya registrado. */
+export function enviarTecnica({ fecha, idPuntaje, tecnica }) {
+  const cuerpo = { player_id: idJugador(), technique: tecnica };
+  if (USAR_MOCK) return mock.tecnica(idPuntaje, cuerpo);
+  return peticion(ENDPOINTS.tecnica(fecha, idPuntaje), { metodo: 'PATCH', cuerpo });
+}
+
+/**
+ * Consulta el ranking del día. Devuelve
+ * { date, difficulty, total_players, best_time, my_position, my_time, technique_counts, entries }.
+ */
+export function obtenerRanking({ fecha, dificultad = DIFICULTAD, tecnica } = {}) {
+  const params = { difficulty: dificultad, technique: tecnica, player_id: idJugador() };
+  if (USAR_MOCK) return mock.ranking(params);
+  return peticion(ENDPOINTS.ranking(fecha), { params });
 }
 
 // ============================================================================
 // MOCK — datos de prueba para trabajar sin backend (VITE_USE_MOCK=true).
-// Se borra cuando la API real esté lista.
+// Devuelve las mismas formas JSON que la API real.
 // ============================================================================
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -107,44 +150,99 @@ function mezclar(lista, azar) {
   return a;
 }
 
-function puzzleDePrueba(fecha) {
+const aMatriz = (texto) =>
+  Array.from({ length: 9 }, (_, f) => Array.from({ length: 9 }, (_, c) => Number(texto[f * 9 + c])));
+
+function puzzleDePrueba(fecha, dificultad) {
   const dia = fecha ?? new Date().toISOString().slice(0, 10);
   const azar = generador(Number(dia.replace(/-/g, '')));
   const mapa = mezclar(['1', '2', '3', '4', '5', '6', '7', '8', '9'], azar);
   const solucion = [...BASE].map((d) => mapa[Number(d) - 1]).join('');
   const conservar = new Set(mezclar([...Array(81).keys()], azar).slice(0, 29));
-  const puzzle = [...solucion].map((d, i) => (conservar.has(i) ? d : '0')).join('');
-  return { date: dia, difficulty: 'Media', puzzle, solution: solucion, clues: 29, metrics: {} };
+  const inicial = [...solucion].map((d, i) => (conservar.has(i) ? d : '0')).join('');
+  return {
+    date: dia,
+    difficulty: dificultad,
+    initial_grid: aMatriz(inicial),
+    solution_grid: aMatriz(solucion),
+    trials: 0,
+  };
 }
 
 const OTROS = [
-  ['kumo_azul', 298, 'Candidatos'],
-  ['valeria.r', 321, 'Eliminación'],
-  ['tetsu88', 347, 'Candidatos'],
-  ['mateo_sdk', 370, 'Prueba y error'],
-  ['hana.lima', 393, 'Eliminación'],
-  ['pixelgato', 479, 'Intuición'],
-  ['rodri.q', 545, 'Eliminación'],
-  ['yuzu_tea', 570, 'Prueba y error'],
-  ['camila.dev', 612, 'Candidatos'],
-  ['onigiri42', 708, 'Intuición'],
-  ['andresito', 782, 'Prueba y error'],
-].map(([player, seconds, technique]) => ({ player, seconds, technique, is_current: false }));
+  ['kumo_azul', 298, 'CANDIDATES'],
+  ['valeria.r', 321, 'ELIMINATION'],
+  ['tetsu88', 347, 'CANDIDATES'],
+  ['mateo_sdk', 370, 'TRIAL_AND_ERROR'],
+  ['hana.lima', 393, 'ELIMINATION'],
+  ['pixelgato', 479, 'INTUITION'],
+  ['rodri.q', 545, 'ELIMINATION'],
+  ['yuzu_tea', 570, 'TRIAL_AND_ERROR'],
+  ['camila.dev', 612, 'CANDIDATES'],
+  ['onigiri42', 708, 'INTUITION'],
+  ['andresito', 782, 'TRIAL_AND_ERROR'],
+].map(([username, time_seconds, technique], i) => ({
+  id: i + 1,
+  player_id: `mock-${i}`,
+  username,
+  time_seconds,
+  technique,
+}));
 
-let miResultado = null;
+let miPuntaje = null;
+
+const todos = () => (miPuntaje ? [...OTROS, miPuntaje] : [...OTROS]);
+const posicionDe = (seg) => 1 + todos().filter((p) => p.time_seconds < seg).length;
 
 const mock = {
-  async puzzle(fecha) {
+  async puzzle(fecha, dificultad) {
     await esperar(300);
-    return puzzleDePrueba(fecha);
+    return puzzleDePrueba(fecha, dificultad);
   },
-  async guardar({ jugador, segundos, tecnica }) {
+  async guardar(fecha, { player_id, username, difficulty, time_seconds }) {
     await esperar(300);
-    miResultado = { player: jugador, seconds: segundos, technique: tecnica, is_current: true };
-    return { ok: true };
+    miPuntaje = { id: 99, player_id, username, time_seconds, technique: null };
+    return {
+      id: 99,
+      username,
+      puzzle_date: fecha,
+      difficulty,
+      time_seconds,
+      technique: null,
+      position: posicionDe(time_seconds),
+    };
   },
-  async ranking() {
+  async tecnica(id, { technique }) {
+    await esperar(200);
+    if (miPuntaje) miPuntaje.technique = technique;
+    return { ...miPuntaje, position: posicionDe(miPuntaje?.time_seconds ?? 0) };
+  },
+  async ranking({ difficulty, technique, player_id }) {
     await esperar(300);
-    return miResultado ? [...OTROS, miResultado] : [...OTROS];
+    const conPosicion = todos()
+      .sort((a, b) => a.time_seconds - b.time_seconds)
+      .map((p) => ({ ...p, position: posicionDe(p.time_seconds) }));
+    const yo = conPosicion.find((p) => p.player_id === player_id);
+    const conteos = { CANDIDATES: 0, ELIMINATION: 0, TRIAL_AND_ERROR: 0, INTUITION: 0 };
+    conPosicion.forEach((p) => p.technique && (conteos[p.technique] += 1));
+    return {
+      date: new Date().toISOString().slice(0, 10),
+      difficulty,
+      total_players: conPosicion.length,
+      best_time: conPosicion[0]?.time_seconds ?? null,
+      my_position: yo?.position ?? null,
+      my_time: yo?.time_seconds ?? null,
+      technique_counts: conteos,
+      entries: conPosicion
+        .filter((p) => !technique || p.technique === technique)
+        .slice(0, 12)
+        .map((p) => ({
+          position: p.position,
+          username: p.username,
+          time_seconds: p.time_seconds,
+          technique: p.technique,
+          is_me: p.player_id === player_id,
+        })),
+    };
   },
 };

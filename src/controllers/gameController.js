@@ -15,17 +15,24 @@ import {
   detectarConflictos,
   faltantesPorNumero,
   moverSeleccion,
+  resolverPartida,
   revisarPartida,
   seleccionarCelda,
   tableroLleno,
 } from '../models/tablero.js';
-import { calcularPuestoProvisional, crearRanking } from '../models/ranking.js';
+import { claveApiTecnica } from '../models/ranking.js';
 import {
-  JUGADOR_ACTUAL,
-  enviarResultado,
+  DIFICULTAD,
+  enviarPuntaje,
+  enviarTecnica,
   obtenerPuzzleDelDia,
-  obtenerRanking,
 } from '../services/puzzleService.js';
+
+// El backend rechaza tiempos menores (RankingService.MIN_TIME_SECONDS).
+const SEGUNDOS_MINIMOS = 30;
+
+// Partida que se puede tocar (no existe una partida "bloqueada" tras resolverla con el botón /dev).
+const editable = (p) => p && !p.bloqueada;
 
 export function useGameController({ onTerminar } = {}) {
   const [puzzle, setPuzzle] = useState(null);
@@ -34,7 +41,8 @@ export function useGameController({ onTerminar } = {}) {
   const [error, setError] = useState(null);
   const [mensaje, setMensaje] = useState(null); // { tipo: 'ok' | 'error', texto }
   const [terminada, setTerminada] = useState(false);
-  const [puesto, setPuesto] = useState(null); // puesto provisional
+  const [puesto, setPuesto] = useState(null); // puesto que devuelve el servidor al registrar el tiempo
+  const [puntaje, setPuntaje] = useState(null); // ScoreResponse del backend ({ id, position, ... })
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(false);
 
@@ -66,7 +74,9 @@ export function useGameController({ onTerminar } = {}) {
     setPartida({ ...crearPartida(puzzle), iniciada: true });
     setTerminada(false);
     setGuardado(false);
+    setPuntaje(null);
     setPuesto(null);
+    setError(null);
     setMensaje(null);
   }, [puzzle, partida?.iniciada, terminada]);
 
@@ -85,31 +95,31 @@ export function useGameController({ onTerminar } = {}) {
   }, []);
 
   const alternarPausa = useCallback(() => {
-    setPartida((p) => (p ? { ...p, pausado: !p.pausado } : p));
+    setPartida((p) => (editable(p) ? { ...p, pausado: !p.pausado } : p));
   }, []);
 
   // ---------------------------------------------------------------- tablero
 
   const seleccionar = useCallback((f, c) => {
-    setPartida((p) => (p && !p.pausado ? seleccionarCelda(p, f, c) : p));
+    setPartida((p) => (editable(p) && !p.pausado ? seleccionarCelda(p, f, c) : p));
   }, []);
 
   const mover = useCallback((df, dc) => {
-    setPartida((p) => (p && !p.pausado ? moverSeleccion(p, df, dc) : p));
+    setPartida((p) => (editable(p) && !p.pausado ? moverSeleccion(p, df, dc) : p));
   }, []);
 
   const ingresarNumero = useCallback(
-    (n) => setPartida((p) => (p && puzzle ? colocarNumero(p, puzzle, n) : p)),
+    (n) => setPartida((p) => (editable(p) && puzzle ? colocarNumero(p, puzzle, n) : p)),
     [puzzle]
   );
 
   const borrar = useCallback(
-    () => setPartida((p) => (p && puzzle ? borrarCelda(p, puzzle) : p)),
+    () => setPartida((p) => (editable(p) && puzzle ? borrarCelda(p, puzzle) : p)),
     [puzzle]
   );
 
   const alternarNotas = useCallback(() => {
-    setPartida((p) => (p ? alternarModoNotas(p) : p));
+    setPartida((p) => (editable(p) ? alternarModoNotas(p) : p));
   }, []);
 
   /** Botón "Revisar": marca conflictos y muestra un aviso. */
@@ -127,6 +137,29 @@ export function useGameController({ onTerminar } = {}) {
     }
   }, [partida]);
 
+  /**
+   * Solo modo /dev (demos): completa el tablero con la solución y lo deja a la vista;
+   * el Resultado se abre recién con terminar().
+   * Sube el tiempo al mínimo que acepta el servidor para que el registro no falle.
+   */
+  const resolver = useCallback(() => {
+    if (!puzzle?.solucion) return;
+    setPartida((p) =>
+      editable(p) && p.iniciada && !p.pausado
+        ? {
+            ...resolverPartida(p, puzzle),
+            segundos: Math.max(p.segundos, SEGUNDOS_MINIMOS),
+            resueltaConBoton: true,
+          }
+        : p
+    );
+  }, [puzzle]);
+
+  /** Botón "Terminar" (modo /dev): pasa del tablero resuelto a la pantalla de Resultado. */
+  const terminar = useCallback(() => {
+    if (terminada) onTerminarRef.current?.();
+  }, [terminada]);
+
   // El aviso desaparece solo.
   useEffect(() => {
     if (!mensaje) return undefined;
@@ -140,23 +173,43 @@ export function useGameController({ onTerminar } = {}) {
     if (!partida?.iniciada || terminada) return;
     if (tableroLleno(partida.valores) && detectarConflictos(partida.valores).length === 0) {
       setTerminada(true);
-      setPartida((p) => ({ ...p, pausado: true, seleccion: null }));
+      // Resuelta con el botón /dev: el tablero sigue visible (bloqueado) hasta pulsar "Terminar".
+      setPartida((p) =>
+        p.resueltaConBoton
+          ? { ...p, seleccion: null, bloqueada: true }
+          : { ...p, pausado: true, seleccion: null }
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [partida?.valores]);
 
-  // Al terminar: calcula el puesto provisional y avisa a la app para mostrar el Resultado.
+  /** Registra el tiempo en el servidor (valida la grilla). Devuelve el ScoreResponse o null. */
+  const registrarTiempo = useCallback(async () => {
+    if (puntaje) return puntaje;
+    if (!puzzle || !partida) return null;
+    try {
+      const respuesta = await enviarPuntaje({
+        fecha: puzzle.fecha,
+        dificultad: puzzle.claveDificultad ?? DIFICULTAD,
+        segundos: partida.segundos,
+        grilla: partida.valores,
+      });
+      setPuntaje(respuesta);
+      setPuesto(respuesta.position ?? null);
+      return respuesta;
+    } catch (e) {
+      setError(e.message);
+      return null;
+    }
+  }, [puntaje, puzzle, partida]);
+
+  // Al terminar: registra el tiempo (el servidor devuelve el puesto) y muestra el Resultado
+  // (si se resolvió con el botón /dev, espera a que se pulse "Terminar").
   useEffect(() => {
-    if (!terminada) return undefined;
-    let vivo = true;
-    const segundos = partida.segundos;
-    obtenerRanking({ fecha: puzzle?.fecha })
-      .then((dto) => vivo && setPuesto(calcularPuestoProvisional(crearRanking(dto), segundos)))
-      .catch(() => vivo && setPuesto(null));
-    onTerminarRef.current?.();
-    return () => {
-      vivo = false;
-    };
+    if (!terminada) return;
+    setError(null);
+    registrarTiempo();
+    if (!partida?.resueltaConBoton) onTerminarRef.current?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [terminada]);
 
@@ -165,18 +218,19 @@ export function useGameController({ onTerminar } = {}) {
     setPartida((p) => (p ? { ...p, tecnica } : p));
   }, []);
 
-  /** Envía tiempo + técnica al servidor. Devuelve true si se guardó. */
+  /** Guarda la técnica elegida (y el tiempo, si aún no se registró). Devuelve true si se guardó. */
   const guardarResultado = useCallback(async () => {
     if (guardado) return true;
     if (!partida?.tecnica) return false;
     setGuardando(true);
     setError(null);
     try {
-      await enviarResultado({
+      const registrado = await registrarTiempo();
+      if (!registrado) return false;
+      await enviarTecnica({
         fecha: puzzle.fecha,
-        jugador: JUGADOR_ACTUAL,
-        segundos: partida.segundos,
-        tecnica: partida.tecnica,
+        idPuntaje: registrado.id,
+        tecnica: claveApiTecnica(partida.tecnica),
       });
       setGuardado(true);
       return true;
@@ -186,7 +240,7 @@ export function useGameController({ onTerminar } = {}) {
     } finally {
       setGuardando(false);
     }
-  }, [guardado, partida, puzzle]);
+  }, [guardado, partida, puzzle, registrarTiempo]);
 
   // ------------------------------------------------------------------ salida
 
@@ -213,6 +267,8 @@ export function useGameController({ onTerminar } = {}) {
     borrar,
     alternarNotas,
     revisar,
+    resolver,
+    terminar,
     elegirTecnica,
     guardarResultado,
   };

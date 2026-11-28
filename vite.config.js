@@ -10,8 +10,8 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:8000',
         changeOrigin: true,
-        // Si en FastAPI las rutas NO empiezan con /api, descomenta esta línea:
-        // rewrite: (path) => path.replace(/^\/api/, ''),
+        // Las rutas de FastAPI no llevan prefijo /api (/puzzles, /rankings).
+        rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },
   },
