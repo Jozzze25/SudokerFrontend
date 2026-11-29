@@ -6,7 +6,14 @@
 import { formatearFechaLarga } from '../models/tablero.js';
 import { BarraDificultad, Icono, Logo, MiniTablero, Mochi } from './Compartido.jsx';
 
-export default function Home({ puzzle, cargando, error, usuario, yaJugado, onJugar, onVerRanking, onVerHistorial, onReintentar, onEntrar, onSalir }) {
+// Opciones del selector de dificultad de /dev (valor del backend -> texto)
+const OPCIONES_DIFICULTAD = [
+  { valor: 'EASY', texto: 'Fácil' },
+  { valor: 'MEDIUM', texto: 'Media' },
+  { valor: 'HARD', texto: 'Difícil' },
+];
+
+export default function Home({ puzzle, cargando, error, usuario, yaJugado, onCambiarDificultad, onJugar, onVerRanking, onVerHistorial, onReintentar, onEntrar, onSalir }) {
   return (
     <div className="pantalla home">
       <header className="home-top">
@@ -51,6 +58,23 @@ export default function Home({ puzzle, cargando, error, usuario, yaJugado, onJug
               <span className="chip chip-oscuro">{puzzle ? puzzle.dificultad : '…'}</span>
             </div>
             <BarraDificultad nivel={puzzle ? puzzle.nivel : 0} />
+
+            {onCambiarDificultad && (
+              <div className="selector-dificultad" role="radiogroup" aria-label="Elegir dificultad (/dev)">
+                {OPCIONES_DIFICULTAD.map((op) => (
+                  <button
+                    key={op.valor}
+                    role="radio"
+                    aria-checked={puzzle?.claveDificultad === op.valor}
+                    className={`filtro ${puzzle?.claveDificultad === op.valor ? 'activo' : ''}`}
+                    onClick={() => onCambiarDificultad(op.valor)}
+                    disabled={cargando}
+                  >
+                    {op.texto}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {yaJugado ? (

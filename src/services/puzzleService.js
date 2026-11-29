@@ -12,8 +12,8 @@
 const API_URL = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '');
 const USAR_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
-// Temporal: el DifficultyGrader del backend aún no está listo, así que se pide
-// siempre la misma dificultad (EASY | MEDIUM | HARD).
+// Dificultad del Sudoku del día (igual para todos). En /dev se puede elegir otra
+// desde el inicio; esta es solo la que se usa por defecto (EASY | MEDIUM | HARD).
 export const DIFICULTAD = (import.meta.env.VITE_DIFFICULTY ?? 'MEDIUM').toUpperCase();
 
 export const ENDPOINTS = {

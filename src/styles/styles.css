@@ -316,6 +316,13 @@ p {
 
 .jugar-fila { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
 
+.selector-dificultad {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
 .ya-jugado {
   display: flex;
   align-items: flex-start;

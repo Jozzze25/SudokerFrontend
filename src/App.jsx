@@ -83,6 +83,11 @@ export default function App() {
     setPantalla('historial');
   };
 
+  // Solo /dev: carga el Sudoku del día con otra dificultad (descarta la partida a medias)
+  const cambiarDificultad = (dificultad) => {
+    game.cargarPuzzle({ dificultad });
+  };
+
   const jugar = () => {
     game.iniciarPartida();
     setPantalla('game');
@@ -158,6 +163,7 @@ export default function App() {
           error={game.error}
           usuario={auth.usuario}
           yaJugado={!MODO_DEV && game.yaJugado}
+          onCambiarDificultad={MODO_DEV ? cambiarDificultad : undefined}
           onJugar={jugar}
           onVerRanking={irRanking}
           onVerHistorial={irHistorial}
