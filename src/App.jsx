@@ -60,8 +60,8 @@ export default function App() {
 
   const irInicio = () => {
     game.pausar();
-    // Al volver del puzzle aleatorio de /dev, se vuelve a cargar el del día
-    if (game.puzzle?.aleatorio) game.cargarPuzzle();
+    // Coming back from a random /dev puzzle reloads the daily one (same difficulty)
+    if (game.puzzle?.aleatorio) game.cargarPuzzle({ dificultad: game.puzzle.claveDificultad });
     setPantalla('home');
   };
 
@@ -130,6 +130,7 @@ export default function App() {
           onRevisar={game.revisar}
           onResolver={MODO_DEV ? game.resolver : undefined}
           onRegenerar={MODO_DEV ? game.regenerar : undefined}
+          generando={game.generando}
           onTerminar={game.terminar}
           onInicio={irInicio}
         />
