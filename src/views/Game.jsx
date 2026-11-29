@@ -29,6 +29,7 @@ export default function Game({
   onRevisar,
   onResolver, // solo llega en la ruta /dev
   onRegenerar, // solo llega en la ruta /dev
+  generando, // /dev: a new puzzle is being requested
   onTerminar,
   onInicio,
 }) {
@@ -196,14 +197,14 @@ export default function Game({
             </button>
           ) : (
             onResolver && (
-              <button className="btn btn-naranja" onClick={onResolver} disabled={pausado}>
+              <button className="btn btn-naranja" onClick={onResolver} disabled={pausado || generando}>
                 <Icono nombre="check" size={18} /> Resolver
               </button>
             )
           )}
 
           {onRegenerar && (
-            <button className="btn btn-amarillo" onClick={onRegenerar}>
+            <button className="btn btn-amarillo" onClick={onRegenerar} disabled={generando}>
               <Icono nombre="brillo" size={18} /> Nuevo puzzle
             </button>
           )}
