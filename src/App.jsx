@@ -2,22 +2,26 @@
 // App.jsx
 // Punto de unión: crea los controladores y decide qué vista mostrar.
 // No usa librería de rutas: con 4 pantallas basta un estado simple.
+// Sin sesión iniciada solo se muestra el Login.
 // ============================================================================
 
 import { useEffect, useState } from 'react';
+import { useAuthController } from './controllers/authController.js';
 import { useGameController } from './controllers/gameController.js';
 import { useRankingController } from './controllers/rankingController.js';
 import Home from './views/Home.jsx';
+import Login from './views/Login.jsx';
 import Game from './views/Game.jsx';
 import Result from './views/Result.jsx';
 import Ranking from './views/Ranking.jsx';
 
-// Ruta /dev: igual que la app, pero el juego muestra un botón "Resolver" (para demos).
+// Ruta /dev: igual que la app, pero el juego muestra los botones "Resolver" y "Nuevo puzzle" (para demos).
 const MODO_DEV = window.location.pathname.replace(/\/+$/, '') === '/dev';
 
 export default function App() {
   const [pantalla, setPantalla] = useState('home'); // 'home' | 'game' | 'result' | 'ranking'
 
+  const auth = useAuthController();
   const game = useGameController({ onTerminar: () => setPantalla('result') });
   const ranking = useRankingController({
     fecha: game.puzzle?.fecha,
@@ -32,6 +36,14 @@ export default function App() {
 
   const irInicio = () => {
     game.pausar();
+    // Al volver del puzzle aleatorio de /dev, se vuelve a cargar el del día
+    if (game.puzzle?.aleatorio) game.cargarPuzzle();
+    setPantalla('home');
+  };
+
+  const salir = () => {
+    game.pausar();
+    auth.salir();
     setPantalla('home');
   };
 
@@ -51,6 +63,17 @@ export default function App() {
     if (ok) irRanking();
   };
 
+  if (!auth.usuario) {
+    return (
+      <Login
+        cargando={auth.cargando}
+        error={auth.error}
+        onEntrar={auth.entrar}
+        onCrearCuenta={auth.crearCuenta}
+      />
+    );
+  }
+
   switch (pantalla) {
     case 'game':
       return (
@@ -67,6 +90,7 @@ export default function App() {
           onPausa={game.alternarPausa}
           onRevisar={game.revisar}
           onResolver={MODO_DEV ? game.resolver : undefined}
+          onRegenerar={MODO_DEV ? game.regenerar : undefined}
           onTerminar={game.terminar}
           onInicio={irInicio}
         />
@@ -92,9 +116,11 @@ export default function App() {
           puzzle={game.puzzle}
           cargando={game.cargando}
           error={game.error}
+          usuario={auth.usuario}
           onJugar={jugar}
           onVerRanking={irRanking}
           onReintentar={() => game.cargarPuzzle()}
+          onSalir={salir}
         />
       );
   }
