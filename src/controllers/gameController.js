@@ -187,7 +187,8 @@ export function useGameController({ onTerminar } = {}) {
    */
   const regenerar = useCallback(async () => {
     try {
-      const dto = await obtenerPuzzleAleatorio();
+      // Mantiene la dificultad del puzzle que se estaba jugando
+      const dto = await obtenerPuzzleAleatorio({ dificultad: puzzle?.claveDificultad ?? DIFICULTAD });
       const nuevo = { ...crearPuzzle(dto), aleatorio: true };
       setPuzzle(nuevo);
       setPartida({ ...crearPartida(nuevo), iniciada: true });
@@ -200,7 +201,7 @@ export function useGameController({ onTerminar } = {}) {
     } catch (e) {
       setMensaje({ tipo: 'error', texto: e.message });
     }
-  }, []);
+  }, [puzzle]);
 
   /** Botón "Terminar" (modo /dev): pasa del tablero resuelto a la pantalla de Resultado. */
   const terminar = useCallback(() => {
