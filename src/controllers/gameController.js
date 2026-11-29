@@ -184,7 +184,7 @@ export function useGameController({ onTerminar } = {}) {
   /**
    * Solo modo /dev: pide un puzzle NUEVO al backend (GET /puzzles/random) y empieza
    * la partida con él. Sirve para mostrar que los puzzles y soluciones cambian.
-   * Este puzzle no se guarda, así que su tiempo no va al ranking.
+   * Its time also goes to the ranking of that day and difficulty.
    */
   const regenerar = useCallback(async () => {
     // While the new puzzle arrives, the old one (the daily one) cannot be solved
@@ -267,12 +267,6 @@ export function useGameController({ onTerminar } = {}) {
   const registrarTiempo = useCallback(async () => {
     if (puntaje) return puntaje;
     if (!puzzle || !partida) return null;
-    if (puzzle.aleatorio) {
-      const aviso = 'Puzzle de prueba (/dev): no va al ranking. Usa el Sudoku del día para aparecer.';
-      setError(aviso);
-      setMensaje({ tipo: 'error', texto: aviso });
-      return null;
-    }
     // Sin cuenta se puede jugar, pero el tiempo no va al ranking
     if (!idJugador()) {
       setMensaje({ tipo: 'error', texto: 'Entra con tu cuenta para guardar el tiempo en el ranking.' });
@@ -284,15 +278,17 @@ export function useGameController({ onTerminar } = {}) {
         dificultad: puzzle.claveDificultad ?? DIFICULTAD,
         segundos: partida.segundos,
         grilla: partida.valores,
+        idPuzzleAleatorio: puzzle.aleatorio ? puzzle.id : null,
       });
       setPuntaje(respuesta);
       setPuesto(respuesta.position ?? null);
-      marcarTerminado(puzzle.fecha);
+      // A random /dev puzzle does not count as having played the daily one
+      if (!puzzle.aleatorio) marcarTerminado(puzzle.fecha);
       // Se ve en el tablero del modo /dev, sin tener que ir al Resultado
       setMensaje({ tipo: 'ok', texto: `Tiempo guardado en el ranking (puesto ${respuesta.position}).` });
       return respuesta;
     } catch (e) {
-      // 409: there was already a saved time for this daily Sudoku (happens when replaying on /dev).
+      // 409: there was already a saved time for this day and difficulty (happens when solving again on /dev).
       // Not an error: show the saved time, the ranking does not change.
       if (e.status === 409) {
         const anterior = await obtenerMiTiempo({
