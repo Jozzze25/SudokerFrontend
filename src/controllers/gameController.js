@@ -330,13 +330,13 @@ export function useGameController({ onTerminar } = {}) {
   /** Guarda la técnica elegida (y el tiempo, si aún no se registró). Devuelve true si se guardó. */
   const guardarResultado = useCallback(async () => {
     if (guardado) return true;
-    if (!partida?.tecnica) return false;
     setGuardando(true);
     setError(null);
     try {
       const registrado = await registrarTiempo();
       if (!registrado) return false;
-      if (registrado.repetido) {
+      // The technique is optional: without one, the time is already saved
+      if (registrado.repetido || !partida?.tecnica) {
         setGuardado(true);
         return true;
       }
