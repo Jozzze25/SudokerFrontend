@@ -476,6 +476,7 @@ p {
 .overlay-pausa {
   position: absolute;
   inset: 0;
+  z-index: 2; /* encima de la celda seleccionada (.celda.sel tiene z-index 1) */
   display: flex;
   flex-direction: column;
   align-items: center;
