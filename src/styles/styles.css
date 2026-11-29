@@ -902,6 +902,18 @@ p {
   outline-offset: 2px;
 }
 
+.aviso-invitado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.aviso-invitado p {
+  margin: 0;
+  font-weight: 700;
+}
+
 .home-usuario {
   display: flex;
   align-items: center;
