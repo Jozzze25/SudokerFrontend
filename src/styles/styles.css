@@ -816,6 +816,7 @@ p {
   color: #6b5547;
 }
 .fila.yo { background: var(--rosa); }
+.tabla-historial .fila { grid-template-columns: 1fr 120px 140px 170px 90px; }
 
 .col-jug { display: flex; align-items: center; gap: 10px; font-size: 17px; }
 .col-tiempo { font-family: var(--f-titulo); font-size: 24px; font-weight: 800; }
@@ -957,6 +958,7 @@ p {
   /* ranking */
   .fila { grid-template-columns: 44px 1fr auto; row-gap: 6px; padding: 10px 12px; }
   .fila.cabecera { display: none; }
+  .tabla-historial .fila { grid-template-columns: 1fr auto; }
   .col-tec { grid-column: 2 / -1; }
   .pos-num { padding-left: 4px; }
   .tabla { padding: 14px 12px 6px; }
