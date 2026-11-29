@@ -24,6 +24,7 @@ export const ENDPOINTS = {
   puntajes: (fecha) => `/rankings/${fecha}/scores`,             // POST  { player_id, username, difficulty, time_seconds, grid }
   tecnica: (fecha, id) => `/rankings/${fecha}/scores/${id}`,    // PATCH { player_id, technique }
   ranking: (fecha) => `/rankings/${fecha}`,                     // GET   ?difficulty=&technique=&player_id=
+  historial: (id) => `/rankings/players/${id}/history`,          // GET
   registro: () => '/auth/register',                             // POST  { username, password }
   login: () => '/auth/login',                                   // POST  { username, password }
 };
@@ -101,6 +102,15 @@ export function obtenerPuzzleDelDia({ fecha, dificultad = DIFICULTAD } = {}) {
   if (USAR_MOCK) return mock.puzzle(fecha, dificultad);
   const ruta = fecha ? ENDPOINTS.puzzlePorFecha(fecha) : ENDPOINTS.puzzleDiario();
   return peticion(ruta, { params: { difficulty: dificultad } });
+}
+
+/**
+ * Todos los tiempos guardados del usuario con sesión, del más nuevo al más viejo.
+ * Devuelve [{ id, username, puzzle_date, difficulty, time_seconds, technique, position }].
+ */
+export function obtenerHistorial() {
+  if (USAR_MOCK) return mock.historial();
+  return peticion(ENDPOINTS.historial(idJugador()));
 }
 
 /** Pide un puzzle nuevo cada vez (no se guarda). Solo para el modo /dev. */
@@ -259,6 +269,10 @@ const mock = {
     const dia = Math.floor(Math.random() * 28) + 1;
     const puzzle = puzzleDePrueba(`2000-01-${String(dia).padStart(2, '0')}`, dificultad);
     return { ...puzzle, date: new Date().toISOString().slice(0, 10) };
+  },
+  async historial() {
+    await esperar(200);
+    return miPuntaje ? [{ ...miPuntaje, puzzle_date: new Date().toISOString().slice(0, 10), difficulty: DIFICULTAD, position: 1 }] : [];
   },
   async sesion(usuario) {
     await esperar(200);
