@@ -184,7 +184,7 @@ export function resolverPuzzle(grilla) {
  * Registra el tiempo de la partida. El backend valida la grilla contra la solución.
  * Devuelve { id, username, puzzle_date, difficulty, time_seconds, technique, position }.
  */
-export function enviarPuntaje({ fecha, dificultad = DIFICULTAD, segundos, grilla }) {
+export function enviarPuntaje({ fecha, dificultad = DIFICULTAD, segundos, grilla, idPuzzleAleatorio = null }) {
   const cuerpo = {
     player_id: idJugador(),
     username: nombreJugador(),
@@ -192,6 +192,8 @@ export function enviarPuntaje({ fecha, dificultad = DIFICULTAD, segundos, grilla
     time_seconds: segundos,
     grid: grilla,
   };
+  // Random /dev puzzle: the backend checks the grid against that puzzle
+  if (idPuzzleAleatorio !== null) cuerpo.random_puzzle_id = idPuzzleAleatorio;
   if (USAR_MOCK) return mock.guardar(fecha, cuerpo);
   return peticion(ENDPOINTS.puntajes(fecha), { metodo: 'POST', cuerpo });
 }
