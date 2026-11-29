@@ -1,12 +1,12 @@
 // ============================================================================
 // views/Login.jsx — Entrar o crear cuenta
-// Solo muestra el formulario y dispara eventos (onEntrar / onCrearCuenta).
+// Solo muestra el formulario y dispara eventos (onEntrar / onCrearCuenta / onVolver).
 // ============================================================================
 
 import { useState } from 'react';
-import { Logo } from './Compartido.jsx';
+import { Icono, Logo } from './Compartido.jsx';
 
-export default function Login({ cargando, error, onEntrar, onCrearCuenta }) {
+export default function Login({ cargando, error, onEntrar, onCrearCuenta, onVolver }) {
   const [nombre, setNombre] = useState('');
   const [clave, setClave] = useState('');
   const [modoRegistro, setModoRegistro] = useState(false);
@@ -24,6 +24,9 @@ export default function Login({ cargando, error, onEntrar, onCrearCuenta }) {
     <div className="pantalla login">
       <header className="home-top">
         <Logo />
+        <button className="btn btn-claro btn-chico" onClick={onVolver}>
+          <Icono nombre="atras" size={18} /> Volver
+        </button>
       </header>
 
       <form className="card login-card" onSubmit={enviar}>
