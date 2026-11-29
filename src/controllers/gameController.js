@@ -231,11 +231,16 @@ export function useGameController({ onTerminar } = {}) {
     if (puntaje) return puntaje;
     if (!puzzle || !partida) return null;
     if (puzzle.aleatorio) {
-      setError('Puzzle de prueba (/dev): el tiempo no se guarda en el ranking.');
+      const aviso = 'Puzzle de prueba (/dev): no va al ranking. Usa el Sudoku del día para aparecer.';
+      setError(aviso);
+      setMensaje({ tipo: 'error', texto: aviso });
       return null;
     }
     // Sin cuenta se puede jugar, pero el tiempo no va al ranking
-    if (!idJugador()) return null;
+    if (!idJugador()) {
+      setMensaje({ tipo: 'error', texto: 'Entra con tu cuenta para guardar el tiempo en el ranking.' });
+      return null;
+    }
     try {
       const respuesta = await enviarPuntaje({
         fecha: puzzle.fecha,
@@ -245,9 +250,12 @@ export function useGameController({ onTerminar } = {}) {
       });
       setPuntaje(respuesta);
       setPuesto(respuesta.position ?? null);
+      // Se ve en el tablero del modo /dev, sin tener que ir al Resultado
+      setMensaje({ tipo: 'ok', texto: `Tiempo guardado en el ranking (puesto ${respuesta.position}).` });
       return respuesta;
     } catch (e) {
       setError(e.message);
+      setMensaje({ tipo: 'error', texto: e.message });
       return null;
     }
   }, [puntaje, puzzle, partida]);
@@ -318,6 +326,7 @@ export function useGameController({ onTerminar } = {}) {
     revisar,
     resolver,
     regenerar,
+    registrarTiempo,
     terminar,
     elegirTecnica,
     guardarResultado,

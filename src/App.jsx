@@ -35,9 +35,11 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Cuando el Login sale bien, se vuelve a la pantalla de antes
+  // Cuando el Login sale bien, se vuelve a la pantalla de antes.
+  // Si ya había terminado la partida como invitado, su tiempo se guarda ahora.
   useEffect(() => {
     if (pantalla === 'login' && auth.usuario) setPantalla(volverA);
+    if (auth.usuario && game.terminada) game.registrarTiempo();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.usuario]);
 
