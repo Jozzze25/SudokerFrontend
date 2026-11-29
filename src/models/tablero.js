@@ -212,12 +212,12 @@ export function borrarCelda(partida, puzzle) {
   return { ...partida, valores, notas, conflictos: [] };
 }
 
-/** Rellena el tablero con la solución del puzzle (solo para el modo /dev). */
-export function resolverPartida(partida, puzzle) {
-  if (!puzzle.solucion) return partida;
+/** Rellena el tablero con una solución 9x9 (solo para el modo /dev). */
+export function resolverPartida(partida, solucion) {
+  if (!solucion) return partida;
   return {
     ...partida,
-    valores: clonar(puzzle.solucion),
+    valores: clonar(solucion),
     notas: Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => [])),
     seleccion: null,
     conflictos: [],
