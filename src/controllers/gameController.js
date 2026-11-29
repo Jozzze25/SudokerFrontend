@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  aGrilla,
   alternarModoNotas,
   borrarCelda,
   colocarNumero,
@@ -26,6 +27,7 @@ import {
   enviarPuntaje,
   enviarTecnica,
   obtenerPuzzleDelDia,
+  resolverPuzzle,
 } from '../services/puzzleService.js';
 
 // El backend rechaza tiempos menores (RankingService.MIN_TIME_SECONDS).
@@ -138,16 +140,30 @@ export function useGameController({ onTerminar } = {}) {
   }, [partida]);
 
   /**
-   * Solo modo /dev (demos): completa el tablero con la solución y lo deja a la vista;
+   * Solo modo /dev (demos): pide la solución al Solver del backend (POST /puzzles/solve),
+   * completa el tablero con ella y lo deja a la vista;
    * el Resultado se abre recién con terminar().
    * Sube el tiempo al mínimo que acepta el servidor para que el registro no falle.
    */
-  const resolver = useCallback(() => {
-    if (!puzzle?.solucion) return;
+  const resolver = useCallback(async () => {
+    if (!puzzle) return;
+    let respuesta;
+    try {
+      respuesta = await resolverPuzzle(puzzle.inicial);
+    } catch (e) {
+      setMensaje({ tipo: 'error', texto: e.message });
+      return;
+    }
+    if (!respuesta.solution) {
+      setMensaje({ tipo: 'error', texto: 'El solver no encontró solución.' });
+      return;
+    }
+    const solucion = aGrilla(respuesta.solution);
+    setMensaje({ tipo: 'ok', texto: `Resuelto por el solver (${respuesta.trials} intentos).` });
     setPartida((p) =>
       editable(p) && p.iniciada && !p.pausado
         ? {
-            ...resolverPartida(p, puzzle),
+            ...resolverPartida(p, solucion),
             segundos: Math.max(p.segundos, SEGUNDOS_MINIMOS),
             resueltaConBoton: true,
           }
