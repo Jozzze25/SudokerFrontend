@@ -2,7 +2,7 @@
 // App.jsx
 // Punto de unión: crea los controladores y decide qué vista mostrar.
 // No usa librería de rutas: con 4 pantallas basta un estado simple.
-// Sin sesión iniciada solo se muestra el Login.
+// Se puede jugar sin cuenta; el Login se abre desde el botón del header o del Resultado.
 // ============================================================================
 
 import { useEffect, useState } from 'react';
@@ -19,7 +19,8 @@ import Ranking from './views/Ranking.jsx';
 const MODO_DEV = window.location.pathname.replace(/\/+$/, '') === '/dev';
 
 export default function App() {
-  const [pantalla, setPantalla] = useState('home'); // 'home' | 'game' | 'result' | 'ranking'
+  const [pantalla, setPantalla] = useState('home'); // 'home' | 'game' | 'result' | 'ranking' | 'login'
+  const [volverA, setVolverA] = useState('home'); // pantalla a la que se vuelve después del Login
 
   const auth = useAuthController();
   const game = useGameController({ onTerminar: () => setPantalla('result') });
@@ -33,6 +34,18 @@ export default function App() {
     game.cargarPuzzle();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Cuando el Login sale bien, se vuelve a la pantalla de antes
+  useEffect(() => {
+    if (pantalla === 'login' && auth.usuario) setPantalla(volverA);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.usuario]);
+
+  const abrirLogin = (desde) => {
+    game.pausar();
+    setVolverA(desde);
+    setPantalla('login');
+  };
 
   const irInicio = () => {
     game.pausar();
@@ -59,22 +72,26 @@ export default function App() {
   };
 
   const verRankingTrasGuardar = async () => {
+    // Sin cuenta no hay nada que guardar, solo se muestra el ranking
+    if (!auth.usuario) {
+      irRanking();
+      return;
+    }
     const ok = await game.guardarResultado();
     if (ok) irRanking();
   };
 
-  if (!auth.usuario) {
-    return (
-      <Login
-        cargando={auth.cargando}
-        error={auth.error}
-        onEntrar={auth.entrar}
-        onCrearCuenta={auth.crearCuenta}
-      />
-    );
-  }
-
   switch (pantalla) {
+    case 'login':
+      return (
+        <Login
+          cargando={auth.cargando}
+          error={auth.error}
+          onEntrar={auth.entrar}
+          onCrearCuenta={auth.crearCuenta}
+          onVolver={() => setPantalla(volverA)}
+        />
+      );
     case 'game':
       return (
         <Game
@@ -103,9 +120,11 @@ export default function App() {
           puesto={game.puesto}
           guardando={game.guardando}
           error={game.error}
+          usuario={auth.usuario}
           onElegirTecnica={game.elegirTecnica}
           onVerRanking={verRankingTrasGuardar}
           onInicio={irInicio}
+          onEntrar={() => abrirLogin('result')}
         />
       );
     case 'ranking':
@@ -120,6 +139,7 @@ export default function App() {
           onJugar={jugar}
           onVerRanking={irRanking}
           onReintentar={() => game.cargarPuzzle()}
+          onEntrar={() => abrirLogin('home')}
           onSalir={salir}
         />
       );
