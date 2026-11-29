@@ -26,6 +26,7 @@ import {
   DIFICULTAD,
   enviarPuntaje,
   enviarTecnica,
+  idJugador,
   obtenerPuzzleAleatorio,
   obtenerPuzzleDelDia,
   resolverPuzzle,
@@ -233,6 +234,8 @@ export function useGameController({ onTerminar } = {}) {
       setError('Puzzle de prueba (/dev): el tiempo no se guarda en el ranking.');
       return null;
     }
+    // Sin cuenta se puede jugar, pero el tiempo no va al ranking
+    if (!idJugador()) return null;
     try {
       const respuesta = await enviarPuntaje({
         fecha: puzzle.fecha,
