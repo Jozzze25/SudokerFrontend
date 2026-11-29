@@ -128,6 +128,7 @@ export function crearPuzzle(dto) {
     solucion: dtoSolucion ? aGrilla(dtoSolucion) : null,
     pistas: dto.pistas ?? dto.clues ?? contarPistas(inicial),
     metricas: dto.metricas ?? dto.metrics ?? {},
+    id: dto.id ?? null, // only random /dev puzzles have an id
   };
 }
 
