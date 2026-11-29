@@ -102,7 +102,7 @@ export default function Result({
           </div>
 
           <p className="nota-chica">
-            {elegida ? 'Listo, ya puedes guardar tu resultado.' : 'Elige una opción para guardarla.'}
+            {elegida ? 'Listo, ya puedes guardar tu resultado.' : 'Opcional: elige una para que aparezca junto a tu tiempo.'}
           </p>
           {error && (
             <p className="estado estado-error" role="alert">
@@ -123,7 +123,7 @@ export default function Result({
             <button
               className="btn btn-naranja"
               onClick={onVerRanking}
-              disabled={(usuario && !elegida) || guardando}
+              disabled={guardando}
             >
               <Icono nombre="trofeo" size={18} /> {guardando ? 'Guardando…' : 'Ver ranking'}
             </button>
