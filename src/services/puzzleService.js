@@ -18,6 +18,7 @@ export const DIFICULTAD = (import.meta.env.VITE_DIFFICULTY ?? 'MEDIUM').toUpperC
 export const ENDPOINTS = {
   puzzleDiario: () => '/puzzles/daily',                          // GET   ?difficulty=
   puzzlePorFecha: (fecha) => `/puzzles/${fecha}`,               // GET   ?difficulty=
+  resolver: () => '/puzzles/solve',                             // POST  { grid }
   puntajes: (fecha) => `/rankings/${fecha}/scores`,             // POST  { player_id, username, difficulty, time_seconds, grid }
   tecnica: (fecha, id) => `/rankings/${fecha}/scores/${id}`,    // PATCH { player_id, technique }
   ranking: (fecha) => `/rankings/${fecha}`,                     // GET   ?difficulty=&technique=&player_id=
@@ -81,6 +82,15 @@ export function obtenerPuzzleDelDia({ fecha, dificultad = DIFICULTAD } = {}) {
   if (USAR_MOCK) return mock.puzzle(fecha, dificultad);
   const ruta = fecha ? ENDPOINTS.puzzlePorFecha(fecha) : ENDPOINTS.puzzleDiario();
   return peticion(ruta, { params: { difficulty: dificultad } });
+}
+
+/**
+ * Resuelve una grilla con el Solver del backend (0 = vacío).
+ * Devuelve { solution, solutions_count, trials, unique }.
+ */
+export function resolverPuzzle(grilla) {
+  if (USAR_MOCK) return mock.resolver();
+  return peticion(ENDPOINTS.resolver(), { metodo: 'POST', cuerpo: { grid: grilla } });
 }
 
 /**
@@ -198,6 +208,10 @@ const mock = {
   async puzzle(fecha, dificultad) {
     await esperar(300);
     return puzzleDePrueba(fecha, dificultad);
+  },
+  async resolver() {
+    await esperar(200);
+    return { solution: puzzleDePrueba().solution_grid, solutions_count: 1, trials: 0, unique: true };
   },
   async guardar(fecha, { player_id, username, difficulty, time_seconds }) {
     await esperar(300);
