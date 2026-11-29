@@ -53,6 +53,7 @@ export function useGameController({ onTerminar } = {}) {
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(false);
   const [yaJugado, setYaJugado] = useState(false); // ya terminó el Sudoku del día
+  const [generando, setGenerando] = useState(false); // /dev: waiting for the new puzzle
 
   const onTerminarRef = useRef(onTerminar);
   onTerminarRef.current = onTerminar;
@@ -186,6 +187,8 @@ export function useGameController({ onTerminar } = {}) {
    * Este puzzle no se guarda, así que su tiempo no va al ranking.
    */
   const regenerar = useCallback(async () => {
+    // While the new puzzle arrives, the old one (the daily one) cannot be solved
+    setGenerando(true);
     try {
       // Mantiene la dificultad del puzzle que se estaba jugando
       const dto = await obtenerPuzzleAleatorio({ dificultad: puzzle?.claveDificultad ?? DIFICULTAD });
@@ -200,6 +203,8 @@ export function useGameController({ onTerminar } = {}) {
       setMensaje({ tipo: 'ok', texto: 'Puzzle nuevo generado.' });
     } catch (e) {
       setMensaje({ tipo: 'error', texto: e.message });
+    } finally {
+      setGenerando(false);
     }
   }, [puzzle]);
 
@@ -287,6 +292,24 @@ export function useGameController({ onTerminar } = {}) {
       setMensaje({ tipo: 'ok', texto: `Tiempo guardado en el ranking (puesto ${respuesta.position}).` });
       return respuesta;
     } catch (e) {
+      // 409: there was already a saved time for this daily Sudoku (happens when replaying on /dev).
+      // Not an error: show the saved time, the ranking does not change.
+      if (e.status === 409) {
+        const anterior = await obtenerMiTiempo({
+          fecha: puzzle.fecha,
+          dificultad: puzzle.claveDificultad ?? DIFICULTAD,
+        }).catch(() => null);
+        if (anterior) {
+          const repetido = { ...anterior, repetido: true };
+          setPuntaje(repetido);
+          setPuesto(anterior.position ?? null);
+          setMensaje({
+            tipo: 'ok',
+            texto: `Ya tenías un tiempo guardado hoy (puesto ${anterior.position}). Este intento no cambia el ranking.`,
+          });
+          return repetido;
+        }
+      }
       setError(e.message);
       setMensaje({ tipo: 'error', texto: e.message });
       return null;
@@ -317,6 +340,10 @@ export function useGameController({ onTerminar } = {}) {
     try {
       const registrado = await registrarTiempo();
       if (!registrado) return false;
+      if (registrado.repetido) {
+        setGuardado(true);
+        return true;
+      }
       await enviarTecnica({
         fecha: puzzle.fecha,
         idPuntaje: registrado.id,
@@ -345,6 +372,7 @@ export function useGameController({ onTerminar } = {}) {
     puesto,
     guardando,
     yaJugado,
+    generando,
     // derivados
     faltantes: partida ? faltantesPorNumero(partida.valores) : Array(9).fill(9),
     // acciones
