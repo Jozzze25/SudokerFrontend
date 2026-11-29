@@ -46,6 +46,12 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.usuario]);
 
+  // Cada vez que cambia el puzzle o la sesión, se mira si ya jugó el Sudoku del día
+  useEffect(() => {
+    game.comprobarSiYaJugo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.puzzle, auth.usuario]);
+
   const abrirLogin = (desde) => {
     game.pausar();
     setVolverA(desde);
@@ -151,6 +157,7 @@ export default function App() {
           cargando={game.cargando}
           error={game.error}
           usuario={auth.usuario}
+          yaJugado={!MODO_DEV && game.yaJugado}
           onJugar={jugar}
           onVerRanking={irRanking}
           onVerHistorial={irHistorial}
