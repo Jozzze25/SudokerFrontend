@@ -316,6 +316,16 @@ p {
 
 .jugar-fila { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
 
+.ya-jugado {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 20px;
+  background: var(--papel);
+}
+.ya-jugado strong { font-family: var(--f-titulo); font-size: 22px; }
+.ya-jugado p { margin: 6px 0 12px; }
+
 .tablero-card {
   position: relative;
   padding: 22px 22px 26px;

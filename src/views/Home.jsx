@@ -6,7 +6,7 @@
 import { formatearFechaLarga } from '../models/tablero.js';
 import { BarraDificultad, Icono, Logo, MiniTablero, Mochi } from './Compartido.jsx';
 
-export default function Home({ puzzle, cargando, error, usuario, onJugar, onVerRanking, onVerHistorial, onReintentar, onEntrar, onSalir }) {
+export default function Home({ puzzle, cargando, error, usuario, yaJugado, onJugar, onVerRanking, onVerHistorial, onReintentar, onEntrar, onSalir }) {
   return (
     <div className="pantalla home">
       <header className="home-top">
@@ -53,12 +53,28 @@ export default function Home({ puzzle, cargando, error, usuario, onJugar, onVerR
             <BarraDificultad nivel={puzzle ? puzzle.nivel : 0} />
           </div>
 
-          <div className="jugar-fila">
-            <button className="btn btn-naranja btn-grande" onClick={onJugar} disabled={!puzzle}>
-              <Icono nombre="play" size={22} /> Jugar
-            </button>
-            <span className="nota-chica">El reloj empieza al entrar</span>
-          </div>
+          {yaJugado ? (
+            <div className="card ya-jugado" role="status">
+              <Mochi size={56} />
+              <div>
+                <strong>¡Ya resolviste el Sudoku de hoy! 🍵</strong>
+                <p>
+                  Buen trabajo. Prepárate un tecito, descansa la mente y vuelve mañana:
+                  habrá un Sudoku nuevo esperándote.
+                </p>
+                <button className="btn btn-amarillo btn-chico" onClick={onVerRanking}>
+                  <Icono nombre="trofeo" size={18} /> Ver cómo te fue en el ranking
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="jugar-fila">
+              <button className="btn btn-naranja btn-grande" onClick={onJugar} disabled={!puzzle}>
+                <Icono nombre="play" size={22} /> Jugar
+              </button>
+              <span className="nota-chica">El reloj empieza al entrar</span>
+            </div>
+          )}
 
           {cargando && <p className="estado">Cargando el Sudoku de hoy…</p>}
           {error && (

@@ -27,6 +27,9 @@ import {
   enviarPuntaje,
   enviarTecnica,
   idJugador,
+  marcarTerminado,
+  obtenerMiTiempo,
+  terminadoEnNavegador,
   obtenerPuzzleAleatorio,
   obtenerPuzzleDelDia,
   resolverPuzzle,
@@ -49,6 +52,7 @@ export function useGameController({ onTerminar } = {}) {
   const [puntaje, setPuntaje] = useState(null); // ScoreResponse del backend ({ id, position, ... })
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(false);
+  const [yaJugado, setYaJugado] = useState(false); // ya terminó el Sudoku del día
 
   const onTerminarRef = useRef(onTerminar);
   onTerminarRef.current = onTerminar;
@@ -216,6 +220,11 @@ export function useGameController({ onTerminar } = {}) {
     if (!partida?.iniciada || terminada) return;
     if (tableroLleno(partida.valores) && detectarConflictos(partida.valores).length === 0) {
       setTerminada(true);
+      // El puzzle aleatorio de /dev no cuenta como el Sudoku del día
+      if (!puzzle.aleatorio) {
+        marcarTerminado(puzzle.fecha);
+        setYaJugado(true);
+      }
       // Resuelta con el botón /dev: el tablero sigue visible (bloqueado) hasta pulsar "Terminar".
       setPartida((p) =>
         p.resueltaConBoton
@@ -225,6 +234,28 @@ export function useGameController({ onTerminar } = {}) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [partida?.valores]);
+
+  /** Mira si el jugador ya terminó el Sudoku del día (en este navegador o en el servidor). */
+  const comprobarSiYaJugo = useCallback(async () => {
+    if (!puzzle || puzzle.aleatorio) {
+      setYaJugado(false);
+      return;
+    }
+    // La partida actual ya terminó, o el navegador recuerda que terminó hoy
+    if (terminada || terminadoEnNavegador(puzzle.fecha)) {
+      setYaJugado(true);
+      return;
+    }
+    try {
+      const score = await obtenerMiTiempo({
+        fecha: puzzle.fecha,
+        dificultad: puzzle.claveDificultad ?? DIFICULTAD,
+      });
+      setYaJugado(score !== null);
+    } catch {
+      setYaJugado(false);
+    }
+  }, [puzzle, terminada]);
 
   /** Registra el tiempo en el servidor (valida la grilla). Devuelve el ScoreResponse o null. */
   const registrarTiempo = useCallback(async () => {
@@ -250,6 +281,7 @@ export function useGameController({ onTerminar } = {}) {
       });
       setPuntaje(respuesta);
       setPuesto(respuesta.position ?? null);
+      marcarTerminado(puzzle.fecha);
       // Se ve en el tablero del modo /dev, sin tener que ir al Resultado
       setMensaje({ tipo: 'ok', texto: `Tiempo guardado en el ranking (puesto ${respuesta.position}).` });
       return respuesta;
@@ -311,6 +343,7 @@ export function useGameController({ onTerminar } = {}) {
     terminada,
     puesto,
     guardando,
+    yaJugado,
     // derivados
     faltantes: partida ? faltantesPorNumero(partida.valores) : Array(9).fill(9),
     // acciones
@@ -327,6 +360,7 @@ export function useGameController({ onTerminar } = {}) {
     resolver,
     regenerar,
     registrarTiempo,
+    comprobarSiYaJugo,
     terminar,
     elegirTecnica,
     guardarResultado,

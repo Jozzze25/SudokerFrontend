@@ -24,6 +24,7 @@ export const ENDPOINTS = {
   puntajes: (fecha) => `/rankings/${fecha}/scores`,             // POST  { player_id, username, difficulty, time_seconds, grid }
   tecnica: (fecha, id) => `/rankings/${fecha}/scores/${id}`,    // PATCH { player_id, technique }
   ranking: (fecha) => `/rankings/${fecha}`,                     // GET   ?difficulty=&technique=&player_id=
+  miTiempo: (fecha, id) => `/rankings/${fecha}/players/${id}`,   // GET   ?difficulty=
   historial: (id) => `/rankings/players/${id}/history`,          // GET
   registro: () => '/auth/register',                             // POST  { username, password }
   login: () => '/auth/login',                                   // POST  { username, password }
@@ -102,6 +103,37 @@ export function obtenerPuzzleDelDia({ fecha, dificultad = DIFICULTAD } = {}) {
   if (USAR_MOCK) return mock.puzzle(fecha, dificultad);
   const ruta = fecha ? ENDPOINTS.puzzlePorFecha(fecha) : ENDPOINTS.puzzleDiario();
   return peticion(ruta, { params: { difficulty: dificultad } });
+}
+
+/**
+ * Tiempo del usuario con sesión para ese día, o null si todavía no lo jugó.
+ * Sirve para saber si ya resolvió el Sudoku del día.
+ */
+export async function obtenerMiTiempo({ fecha, dificultad = DIFICULTAD }) {
+  const id = idJugador();
+  if (!id) return null;
+  if (USAR_MOCK) return mock.miTiempo();
+  try {
+    return await peticion(ENDPOINTS.miTiempo(fecha, id), { params: { difficulty: dificultad } });
+  } catch (e) {
+    // 404 = todavía no jugó ese día
+    if (e.status === 404) return null;
+    throw e;
+  }
+}
+
+// Los invitados no tienen tiempo en el servidor, así que se recuerda en el navegador
+// la fecha del último Sudoku terminado (uno por usuario o "invitado").
+function claveTerminado() {
+  return `sudoker.terminado.${idJugador() ?? 'invitado'}`;
+}
+
+export function marcarTerminado(fecha) {
+  localStorage.setItem(claveTerminado(), fecha);
+}
+
+export function terminadoEnNavegador(fecha) {
+  return localStorage.getItem(claveTerminado()) === fecha;
 }
 
 /**
@@ -269,6 +301,10 @@ const mock = {
     const dia = Math.floor(Math.random() * 28) + 1;
     const puzzle = puzzleDePrueba(`2000-01-${String(dia).padStart(2, '0')}`, dificultad);
     return { ...puzzle, date: new Date().toISOString().slice(0, 10) };
+  },
+  async miTiempo() {
+    await esperar(100);
+    return miPuntaje;
   },
   async historial() {
     await esperar(200);
