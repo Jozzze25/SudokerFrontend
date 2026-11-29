@@ -3,6 +3,7 @@
 // ÚNICA capa del frontend que habla con el backend (FastAPI):
 //   api/puzzle_router.py   -> /puzzles
 //   api/ranking_router.py  -> /rankings
+//   api/auth_router.py     -> /auth
 // Las vistas y controladores NUNCA escriben URLs ni usan fetch directamente.
 //
 // Devuelve JSON "crudo". Quien lo convierte a objetos del dominio es models/.
@@ -18,27 +19,45 @@ export const DIFICULTAD = (import.meta.env.VITE_DIFFICULTY ?? 'MEDIUM').toUpperC
 export const ENDPOINTS = {
   puzzleDiario: () => '/puzzles/daily',                          // GET   ?difficulty=
   puzzlePorFecha: (fecha) => `/puzzles/${fecha}`,               // GET   ?difficulty=
+  puzzleAleatorio: () => '/puzzles/random',                     // GET   ?difficulty=  (solo /dev)
   resolver: () => '/puzzles/solve',                             // POST  { grid }
   puntajes: (fecha) => `/rankings/${fecha}/scores`,             // POST  { player_id, username, difficulty, time_seconds, grid }
   tecnica: (fecha, id) => `/rankings/${fecha}/scores/${id}`,    // PATCH { player_id, technique }
   ranking: (fecha) => `/rankings/${fecha}`,                     // GET   ?difficulty=&technique=&player_id=
+  registro: () => '/auth/register',                             // POST  { username, password }
+  login: () => '/auth/login',                                   // POST  { username, password }
 };
 
-// ------------------------------------------------------------- jugador actual
-// Mientras no haya login: nombre fijo + id aleatorio guardado en el navegador
-// (el backend no deja registrar dos tiempos con el mismo player_id).
+// ---------------------------------------------------------------- sesión
+// Al entrar, el backend devuelve { id, username, token } y se guarda en el navegador.
+// El id del usuario es el player_id que se manda al ranking.
 
-export const JUGADOR_ACTUAL = import.meta.env.VITE_USERNAME ?? 'nube_roja';
+const CLAVE_SESION = 'sudoker.sesion';
 
-const CLAVE_ID = 'sudoker.player_id';
+export function sesionActual() {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_SESION));
+  } catch {
+    return null;
+  }
+}
+
+function guardarSesion(sesion) {
+  localStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
+}
+
+export function cerrarSesion() {
+  localStorage.removeItem(CLAVE_SESION);
+}
 
 export function idJugador() {
-  let id = localStorage.getItem(CLAVE_ID);
-  if (!id) {
-    id = globalThis.crypto?.randomUUID?.() ?? `p-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    localStorage.setItem(CLAVE_ID, id);
-  }
-  return id;
+  const sesion = sesionActual();
+  return sesion ? String(sesion.id) : null;
+}
+
+function nombreJugador() {
+  const sesion = sesionActual();
+  return sesion ? sesion.username : null;
 }
 
 // ------------------------------------------------------------------ fetch base
@@ -84,6 +103,32 @@ export function obtenerPuzzleDelDia({ fecha, dificultad = DIFICULTAD } = {}) {
   return peticion(ruta, { params: { difficulty: dificultad } });
 }
 
+/** Pide un puzzle nuevo cada vez (no se guarda). Solo para el modo /dev. */
+export function obtenerPuzzleAleatorio({ dificultad = DIFICULTAD } = {}) {
+  if (USAR_MOCK) return mock.puzzleAleatorio(dificultad);
+  return peticion(ENDPOINTS.puzzleAleatorio(), { params: { difficulty: dificultad } });
+}
+
+/** Crea la cuenta y deja la sesión iniciada. Devuelve { id, username, token }. */
+export async function registrarse({ usuario, clave }) {
+  const cuerpo = { username: usuario, password: clave };
+  const sesion = USAR_MOCK
+    ? await mock.sesion(usuario)
+    : await peticion(ENDPOINTS.registro(), { metodo: 'POST', cuerpo });
+  guardarSesion(sesion);
+  return sesion;
+}
+
+/** Inicia sesión con una cuenta que ya existe. Devuelve { id, username, token }. */
+export async function iniciarSesion({ usuario, clave }) {
+  const cuerpo = { username: usuario, password: clave };
+  const sesion = USAR_MOCK
+    ? await mock.sesion(usuario)
+    : await peticion(ENDPOINTS.login(), { metodo: 'POST', cuerpo });
+  guardarSesion(sesion);
+  return sesion;
+}
+
 /**
  * Resuelve una grilla con el Solver del backend (0 = vacío).
  * Devuelve { solution, solutions_count, trials, unique }.
@@ -100,7 +145,7 @@ export function resolverPuzzle(grilla) {
 export function enviarPuntaje({ fecha, dificultad = DIFICULTAD, segundos, grilla }) {
   const cuerpo = {
     player_id: idJugador(),
-    username: JUGADOR_ACTUAL,
+    username: nombreJugador(),
     difficulty: dificultad,
     time_seconds: segundos,
     grid: grilla,
@@ -208,6 +253,16 @@ const mock = {
   async puzzle(fecha, dificultad) {
     await esperar(300);
     return puzzleDePrueba(fecha, dificultad);
+  },
+  async puzzleAleatorio(dificultad) {
+    await esperar(300);
+    const dia = Math.floor(Math.random() * 28) + 1;
+    const puzzle = puzzleDePrueba(`2000-01-${String(dia).padStart(2, '0')}`, dificultad);
+    return { ...puzzle, date: new Date().toISOString().slice(0, 10) };
+  },
+  async sesion(usuario) {
+    await esperar(200);
+    return { id: 1, username: usuario, token: 'mock' };
   },
   async resolver() {
     await esperar(200);

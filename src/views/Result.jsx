@@ -1,6 +1,7 @@
 // ============================================================================
 // views/Result.jsx — Resultado de la partida
 // Muestra tiempo, dificultad y puesto provisional; pide la técnica usada.
+// Sin cuenta: avisa que hay que entrar para guardar el tiempo en el ranking.
 // ============================================================================
 
 import { formatearFechaMedia, formatearTiempo } from '../models/tablero.js';
@@ -20,9 +21,11 @@ export default function Result({
   puesto,
   guardando,
   error,
+  usuario,
   onElegirTecnica,
   onVerRanking,
   onInicio,
+  onEntrar,
 }) {
   if (!puzzle || !partida) return null;
   const elegida = partida.tecnica;
@@ -58,7 +61,9 @@ export default function Result({
 
           <div className="mini-card">
             <span className="etiqueta">Puesto provisional</span>
-            <strong className="puesto">{puesto ? `${formatearPuesto(puesto)} de hoy` : '…'}</strong>
+            <strong className="puesto">
+              {!usuario ? 'Sin cuenta' : puesto ? `${formatearPuesto(puesto)} de hoy` : '…'}
+            </strong>
           </div>
 
           <div className="mochi-fila chica">
@@ -105,11 +110,20 @@ export default function Result({
             </p>
           )}
 
+          {!usuario && (
+            <div className="mini-card aviso-invitado">
+              <p>Regístrate o entra para guardar tu tiempo y aparecer en el ranking.</p>
+              <button className="btn btn-amarillo btn-chico" onClick={onEntrar}>
+                Entrar / Registrarse
+              </button>
+            </div>
+          )}
+
           <div className="resultado-botones">
             <button
               className="btn btn-naranja"
               onClick={onVerRanking}
-              disabled={!elegida || guardando}
+              disabled={(usuario && !elegida) || guardando}
             >
               <Icono nombre="trofeo" size={18} /> {guardando ? 'Guardando…' : 'Ver ranking'}
             </button>

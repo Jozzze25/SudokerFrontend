@@ -2,22 +2,27 @@
 // App.jsx
 // Punto de unión: crea los controladores y decide qué vista mostrar.
 // No usa librería de rutas: con 4 pantallas basta un estado simple.
+// Se puede jugar sin cuenta; el Login se abre desde el botón del header o del Resultado.
 // ============================================================================
 
 import { useEffect, useState } from 'react';
+import { useAuthController } from './controllers/authController.js';
 import { useGameController } from './controllers/gameController.js';
 import { useRankingController } from './controllers/rankingController.js';
 import Home from './views/Home.jsx';
+import Login from './views/Login.jsx';
 import Game from './views/Game.jsx';
 import Result from './views/Result.jsx';
 import Ranking from './views/Ranking.jsx';
 
-// Ruta /dev: igual que la app, pero el juego muestra un botón "Resolver" (para demos).
+// Ruta /dev: igual que la app, pero el juego muestra los botones "Resolver" y "Nuevo puzzle" (para demos).
 const MODO_DEV = window.location.pathname.replace(/\/+$/, '') === '/dev';
 
 export default function App() {
-  const [pantalla, setPantalla] = useState('home'); // 'home' | 'game' | 'result' | 'ranking'
+  const [pantalla, setPantalla] = useState('home'); // 'home' | 'game' | 'result' | 'ranking' | 'login'
+  const [volverA, setVolverA] = useState('home'); // pantalla a la que se vuelve después del Login
 
+  const auth = useAuthController();
   const game = useGameController({ onTerminar: () => setPantalla('result') });
   const ranking = useRankingController({
     fecha: game.puzzle?.fecha,
@@ -30,8 +35,28 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Cuando el Login sale bien, se vuelve a la pantalla de antes
+  useEffect(() => {
+    if (pantalla === 'login' && auth.usuario) setPantalla(volverA);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.usuario]);
+
+  const abrirLogin = (desde) => {
+    game.pausar();
+    setVolverA(desde);
+    setPantalla('login');
+  };
+
   const irInicio = () => {
     game.pausar();
+    // Al volver del puzzle aleatorio de /dev, se vuelve a cargar el del día
+    if (game.puzzle?.aleatorio) game.cargarPuzzle();
+    setPantalla('home');
+  };
+
+  const salir = () => {
+    game.pausar();
+    auth.salir();
     setPantalla('home');
   };
 
@@ -47,11 +72,26 @@ export default function App() {
   };
 
   const verRankingTrasGuardar = async () => {
+    // Sin cuenta no hay nada que guardar, solo se muestra el ranking
+    if (!auth.usuario) {
+      irRanking();
+      return;
+    }
     const ok = await game.guardarResultado();
     if (ok) irRanking();
   };
 
   switch (pantalla) {
+    case 'login':
+      return (
+        <Login
+          cargando={auth.cargando}
+          error={auth.error}
+          onEntrar={auth.entrar}
+          onCrearCuenta={auth.crearCuenta}
+          onVolver={() => setPantalla(volverA)}
+        />
+      );
     case 'game':
       return (
         <Game
@@ -67,6 +107,7 @@ export default function App() {
           onPausa={game.alternarPausa}
           onRevisar={game.revisar}
           onResolver={MODO_DEV ? game.resolver : undefined}
+          onRegenerar={MODO_DEV ? game.regenerar : undefined}
           onTerminar={game.terminar}
           onInicio={irInicio}
         />
@@ -79,9 +120,11 @@ export default function App() {
           puesto={game.puesto}
           guardando={game.guardando}
           error={game.error}
+          usuario={auth.usuario}
           onElegirTecnica={game.elegirTecnica}
           onVerRanking={verRankingTrasGuardar}
           onInicio={irInicio}
+          onEntrar={() => abrirLogin('result')}
         />
       );
     case 'ranking':
@@ -92,9 +135,12 @@ export default function App() {
           puzzle={game.puzzle}
           cargando={game.cargando}
           error={game.error}
+          usuario={auth.usuario}
           onJugar={jugar}
           onVerRanking={irRanking}
           onReintentar={() => game.cargarPuzzle()}
+          onEntrar={() => abrirLogin('home')}
+          onSalir={salir}
         />
       );
   }

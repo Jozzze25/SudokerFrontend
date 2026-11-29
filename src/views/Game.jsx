@@ -28,6 +28,7 @@ export default function Game({
   onPausa,
   onRevisar,
   onResolver, // solo llega en la ruta /dev
+  onRegenerar, // solo llega en la ruta /dev
   onTerminar,
   onInicio,
 }) {
@@ -199,6 +200,12 @@ export default function Game({
                 <Icono nombre="check" size={18} /> Resolver
               </button>
             )
+          )}
+
+          {onRegenerar && (
+            <button className="btn btn-amarillo" onClick={onRegenerar}>
+              <Icono nombre="brillo" size={18} /> Nuevo puzzle
+            </button>
           )}
 
           <p className="ayuda solo-desktop">

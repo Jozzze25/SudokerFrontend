@@ -26,6 +26,8 @@ import {
   DIFICULTAD,
   enviarPuntaje,
   enviarTecnica,
+  idJugador,
+  obtenerPuzzleAleatorio,
   obtenerPuzzleDelDia,
   resolverPuzzle,
 } from '../services/puzzleService.js';
@@ -59,6 +61,9 @@ export function useGameController({ onTerminar } = {}) {
     try {
       const dto = await obtenerPuzzleDelDia(opciones);
       setPuzzle(crearPuzzle(dto));
+      // Si había una partida de otro puzzle (por ejemplo uno aleatorio de /dev), se descarta
+      setPartida(null);
+      setTerminada(false);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -171,6 +176,28 @@ export function useGameController({ onTerminar } = {}) {
     );
   }, [puzzle]);
 
+  /**
+   * Solo modo /dev: pide un puzzle NUEVO al backend (GET /puzzles/random) y empieza
+   * la partida con él. Sirve para mostrar que los puzzles y soluciones cambian.
+   * Este puzzle no se guarda, así que su tiempo no va al ranking.
+   */
+  const regenerar = useCallback(async () => {
+    try {
+      const dto = await obtenerPuzzleAleatorio();
+      const nuevo = { ...crearPuzzle(dto), aleatorio: true };
+      setPuzzle(nuevo);
+      setPartida({ ...crearPartida(nuevo), iniciada: true });
+      setTerminada(false);
+      setGuardado(false);
+      setPuntaje(null);
+      setPuesto(null);
+      setError(null);
+      setMensaje({ tipo: 'ok', texto: 'Puzzle nuevo generado.' });
+    } catch (e) {
+      setMensaje({ tipo: 'error', texto: e.message });
+    }
+  }, []);
+
   /** Botón "Terminar" (modo /dev): pasa del tablero resuelto a la pantalla de Resultado. */
   const terminar = useCallback(() => {
     if (terminada) onTerminarRef.current?.();
@@ -203,6 +230,12 @@ export function useGameController({ onTerminar } = {}) {
   const registrarTiempo = useCallback(async () => {
     if (puntaje) return puntaje;
     if (!puzzle || !partida) return null;
+    if (puzzle.aleatorio) {
+      setError('Puzzle de prueba (/dev): el tiempo no se guarda en el ranking.');
+      return null;
+    }
+    // Sin cuenta se puede jugar, pero el tiempo no va al ranking
+    if (!idJugador()) return null;
     try {
       const respuesta = await enviarPuntaje({
         fecha: puzzle.fecha,
@@ -284,6 +317,7 @@ export function useGameController({ onTerminar } = {}) {
     alternarNotas,
     revisar,
     resolver,
+    regenerar,
     terminar,
     elegirTecnica,
     guardarResultado,
