@@ -6,7 +6,7 @@
 import { formatearFechaLarga } from '../models/tablero.js';
 import { BarraDificultad, Icono, Logo, MiniTablero, Mochi } from './Compartido.jsx';
 
-export default function Home({ puzzle, cargando, error, usuario, onJugar, onVerRanking, onReintentar, onEntrar, onSalir }) {
+export default function Home({ puzzle, cargando, error, usuario, onJugar, onVerRanking, onVerHistorial, onReintentar, onEntrar, onSalir }) {
   return (
     <div className="pantalla home">
       <header className="home-top">
@@ -16,6 +16,11 @@ export default function Home({ puzzle, cargando, error, usuario, onJugar, onVerR
           <button className="btn btn-claro btn-chico" onClick={onVerRanking}>
             <Icono nombre="trofeo" size={18} /> Ranking de hoy
           </button>
+          {usuario && (
+            <button className="btn btn-claro btn-chico" onClick={onVerHistorial}>
+              <Icono nombre="reloj" size={18} /> Mi historial
+            </button>
+          )}
           {usuario ? (
             <button className="btn btn-claro btn-chico" onClick={onSalir}>
               Salir

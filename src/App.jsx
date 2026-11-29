@@ -8,7 +8,9 @@
 import { useEffect, useState } from 'react';
 import { useAuthController } from './controllers/authController.js';
 import { useGameController } from './controllers/gameController.js';
+import { useHistorialController } from './controllers/historialController.js';
 import { useRankingController } from './controllers/rankingController.js';
+import Historial from './views/Historial.jsx';
 import Home from './views/Home.jsx';
 import Login from './views/Login.jsx';
 import Game from './views/Game.jsx';
@@ -19,11 +21,12 @@ import Ranking from './views/Ranking.jsx';
 const MODO_DEV = window.location.pathname.replace(/\/+$/, '') === '/dev';
 
 export default function App() {
-  const [pantalla, setPantalla] = useState('home'); // 'home' | 'game' | 'result' | 'ranking' | 'login'
+  const [pantalla, setPantalla] = useState('home'); // 'home' | 'game' | 'result' | 'ranking' | 'login' | 'historial'
   const [volverA, setVolverA] = useState('home'); // pantalla a la que se vuelve después del Login
 
   const auth = useAuthController();
   const game = useGameController({ onTerminar: () => setPantalla('result') });
+  const historial = useHistorialController();
   const ranking = useRankingController({
     fecha: game.puzzle?.fecha,
     dificultad: game.puzzle?.claveDificultad,
@@ -64,6 +67,12 @@ export default function App() {
     game.pausar();
     ranking.cargar();
     setPantalla('ranking');
+  };
+
+  const irHistorial = () => {
+    game.pausar();
+    historial.cargar();
+    setPantalla('historial');
   };
 
   const jugar = () => {
@@ -127,6 +136,10 @@ export default function App() {
           onEntrar={() => abrirLogin('result')}
         />
       );
+    case 'historial':
+      // Si cerró sesión, ya no hay historial que mostrar
+      if (!auth.usuario) return null;
+      return <Historial usuario={auth.usuario} historial={historial} onInicio={irInicio} />;
     case 'ranking':
       return <Ranking puzzle={game.puzzle} ranking={ranking} onInicio={irInicio} />;
     default:
@@ -138,6 +151,7 @@ export default function App() {
           usuario={auth.usuario}
           onJugar={jugar}
           onVerRanking={irRanking}
+          onVerHistorial={irHistorial}
           onReintentar={() => game.cargarPuzzle()}
           onEntrar={() => abrirLogin('home')}
           onSalir={salir}
