@@ -3,7 +3,9 @@ import react from '@vitejs/plugin-react';
 
 // El navegador llama a /api/... y Vite lo reenvía a FastAPI (uvicorn en el puerto 8000).
 // Así no hay problemas de CORS mientras desarrollan.
+// BASE_PATH: carpeta donde se publica (GitHub Pages usa /SudokerFrontend/). Local = '/'.
 export default defineConfig({
+  base: process.env.BASE_PATH ?? '/',
   plugins: [react()],
   server: {
     proxy: {

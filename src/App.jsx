@@ -18,7 +18,9 @@ import Result from './views/Result.jsx';
 import Ranking from './views/Ranking.jsx';
 
 // Ruta /dev: igual que la app, pero el juego muestra los botones "Resolver" y "Nuevo puzzle" (para demos).
-const MODO_DEV = window.location.pathname.replace(/\/+$/, '') === '/dev';
+// En GitHub Pages la app vive en /SudokerFrontend/, así que se quita esa base antes de comparar.
+const RUTA = window.location.pathname.slice(import.meta.env.BASE_URL.length - 1);
+const MODO_DEV = RUTA.replace(/\/+$/, '') === '/dev';
 
 export default function App() {
   const [pantalla, setPantalla] = useState('home'); // 'home' | 'game' | 'result' | 'ranking' | 'login' | 'historial'
