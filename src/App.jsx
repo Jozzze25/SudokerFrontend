@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { useAuthController } from './controllers/authController.js';
 import { useGameController } from './controllers/gameController.js';
 import { useHistorialController } from './controllers/historialController.js';
+import { useRedController } from './controllers/redController.js';
 import { useRankingController } from './controllers/rankingController.js';
 import Historial from './views/Historial.jsx';
 import Home from './views/Home.jsx';
@@ -29,6 +30,7 @@ export default function App() {
   const auth = useAuthController();
   const game = useGameController({ onTerminar: () => setPantalla('result') });
   const historial = useHistorialController();
+  const red = useRedController();
   const ranking = useRankingController({
     fecha: game.puzzle?.fecha,
     dificultad: game.puzzle?.claveDificultad,
@@ -132,6 +134,7 @@ export default function App() {
           onRevisar={game.revisar}
           onResolver={MODO_DEV ? game.resolver : undefined}
           onRegenerar={MODO_DEV ? game.regenerar : undefined}
+          red={MODO_DEV ? red : undefined}
           generando={game.generando}
           onTerminar={game.terminar}
           onInicio={irInicio}
