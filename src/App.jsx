@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { useAuthController } from './controllers/authController.js';
 import { useGameController } from './controllers/gameController.js';
 import { useHistorialController } from './controllers/historialController.js';
+import { useRedController } from './controllers/redController.js';
 import { useRankingController } from './controllers/rankingController.js';
 import Historial from './views/Historial.jsx';
 import Home from './views/Home.jsx';
@@ -18,7 +19,9 @@ import Result from './views/Result.jsx';
 import Ranking from './views/Ranking.jsx';
 
 // Ruta /dev: igual que la app, pero el juego muestra los botones "Resolver" y "Nuevo puzzle" (para demos).
-const MODO_DEV = window.location.pathname.replace(/\/+$/, '') === '/dev';
+// En GitHub Pages la app vive en /SudokerFrontend/, así que se quita esa base antes de comparar.
+const RUTA = window.location.pathname.slice(import.meta.env.BASE_URL.length - 1);
+const MODO_DEV = RUTA.replace(/\/+$/, '') === '/dev';
 
 export default function App() {
   const [pantalla, setPantalla] = useState('home'); // 'home' | 'game' | 'result' | 'ranking' | 'login' | 'historial'
@@ -27,6 +30,7 @@ export default function App() {
   const auth = useAuthController();
   const game = useGameController({ onTerminar: () => setPantalla('result') });
   const historial = useHistorialController();
+  const red = useRedController();
   const ranking = useRankingController({
     fecha: game.puzzle?.fecha,
     dificultad: game.puzzle?.claveDificultad,
@@ -130,6 +134,7 @@ export default function App() {
           onRevisar={game.revisar}
           onResolver={MODO_DEV ? game.resolver : undefined}
           onRegenerar={MODO_DEV ? game.regenerar : undefined}
+          red={MODO_DEV ? red : undefined}
           generando={game.generando}
           onTerminar={game.terminar}
           onInicio={irInicio}

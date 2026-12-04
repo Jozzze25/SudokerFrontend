@@ -6,6 +6,9 @@
 import { formatearFechaLarga } from '../models/tablero.js';
 import { BarraDificultad, Icono, Logo, MiniTablero, Mochi } from './Compartido.jsx';
 
+// El inicio no muestra las pistas: si no, se podría resolver antes de que corra el reloj
+const GRILLA_VACIA = Array.from({ length: 9 }, () => Array(9).fill(0));
+
 // Opciones del selector de dificultad de /dev (valor del backend -> texto)
 const OPCIONES_DIFICULTAD = [
   { valor: 'EASY', texto: 'Fácil' },
@@ -119,11 +122,12 @@ export default function Home({ puzzle, cargando, error, usuario, yaJugado, onCam
               <strong>Tablero de hoy</strong>
               {puzzle && <span className="nota-chica">{puzzle.pistas} pistas</span>}
             </div>
-            {puzzle ? (
-              <MiniTablero grilla={puzzle.inicial} />
-            ) : (
-              <div className="mini-tablero vacio" />
-            )}
+            <div className="mini-oculto">
+              <MiniTablero grilla={GRILLA_VACIA} />
+              <span className="mini-candado">
+                <Icono nombre="candado" size={22} /> Se revela al pulsar Jugar
+              </span>
+            </div>
             <span className="sello-sudoku">
               数<br />独
             </span>

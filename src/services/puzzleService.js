@@ -62,6 +62,28 @@ function nombreJugador() {
   return sesion ? sesion.username : null;
 }
 
+// -------------------------------------------------- registro de red (/dev)
+// Guarda las últimas peticiones (método, ruta, estado, tiempo) para el panel de /dev.
+
+export const MODO_MOCK = USAR_MOCK;
+const MAX_REGISTROS = 20;
+const registroRed = [];
+const oyentesRed = new Set();
+let siguienteId = 1;
+
+/** Avisa al oyente con la lista actual y cada vez que cambia. Devuelve la función para desuscribirse. */
+export function suscribirRed(oyente) {
+  oyentesRed.add(oyente);
+  oyente(registroRed.slice());
+  return () => oyentesRed.delete(oyente);
+}
+
+function anotarRed(entrada) {
+  registroRed.unshift({ id: siguienteId++, hora: new Date(), ...entrada });
+  registroRed.length = Math.min(registroRed.length, MAX_REGISTROS);
+  oyentesRed.forEach((oyente) => oyente(registroRed.slice()));
+}
+
 // ------------------------------------------------------------------ fetch base
 
 async function peticion(ruta, { metodo = 'GET', cuerpo, params } = {}) {
@@ -69,6 +91,16 @@ async function peticion(ruta, { metodo = 'GET', cuerpo, params } = {}) {
   Object.entries(params ?? {}).forEach(([k, v]) => {
     if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
   });
+  const inicio = performance.now();
+  const anotar = (estado, detalle = '') =>
+    anotarRed({
+      metodo,
+      ruta: ruta + url.search,
+      estado,
+      ok: typeof estado === 'number' && estado < 400,
+      ms: Math.round(performance.now() - inicio),
+      detalle,
+    });
 
   let respuesta;
   try {
@@ -78,6 +110,7 @@ async function peticion(ruta, { metodo = 'GET', cuerpo, params } = {}) {
       body: cuerpo ? JSON.stringify(cuerpo) : undefined,
     });
   } catch {
+    anotar('sin conexión', `No se pudo conectar con ${url.origin}`);
     throw new Error('No se pudo conectar con el servidor.');
   }
 
@@ -89,10 +122,12 @@ async function peticion(ruta, { metodo = 'GET', cuerpo, params } = {}) {
     } catch {
       /* sin cuerpo JSON */
     }
+    anotar(respuesta.status, detalle);
     const error = new Error(detalle || `Error del servidor (${respuesta.status}).`);
     error.status = respuesta.status;
     throw error;
   }
+  anotar(respuesta.status);
   return respuesta.json();
 }
 

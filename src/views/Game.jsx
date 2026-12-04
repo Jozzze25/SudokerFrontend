@@ -30,6 +30,7 @@ export default function Game({
   onResolver, // solo llega en la ruta /dev
   onRegenerar, // solo llega en la ruta /dev
   generando, // /dev: a new puzzle is being requested
+  red, // /dev: registro de peticiones al backend
   onTerminar,
   onInicio,
 }) {
@@ -209,6 +210,8 @@ export default function Game({
             </button>
           )}
 
+          {red && <RegistroRed red={red} />}
+
           <p className="ayuda solo-desktop">
             Toca una casilla y luego un número. Con «Notas» activado, anotas candidatos.
           </p>
@@ -219,6 +222,35 @@ export default function Game({
         <div className={`toast ${mensaje.tipo}`} role="status">
           {mensaje.texto}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Panel de /dev: últimas peticiones al backend con su código de estado. */
+function RegistroRed({ red }) {
+  return (
+    <div className="card registro-red">
+      <span className="etiqueta">Peticiones</span>
+      {red.mock && (
+        <p className="red-mock">
+          Modo mock (VITE_USE_MOCK=true): los datos son de prueba y no se llama al backend.
+        </p>
+      )}
+      {red.peticiones.length === 0 ? (
+        <p className="nota-chica">Aún no hay peticiones.</p>
+      ) : (
+        <ul>
+          {red.peticiones.map((p) => (
+            <li key={p.id} title={p.hora.toLocaleTimeString()}>
+              <span className="red-metodo">{p.metodo}</span>
+              <code className="red-ruta">{p.ruta}</code>
+              <span className={`red-estado ${p.ok ? 'ok' : 'error'}`}>{p.estado}</span>
+              <span className="red-ms">{p.ms} ms</span>
+              {p.detalle && <span className="red-detalle">{p.detalle}</span>}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

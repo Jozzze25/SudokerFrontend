@@ -134,8 +134,10 @@ p {
   cursor: not-allowed;
 }
 
+/* La casilla elegida ya se marca con .sel; el foco del navegador no se dibuja */
+.celda:focus { outline: none; }
+
 .btn:focus-visible,
-.celda:focus-visible,
 .tecla:focus-visible,
 .filtro:focus-visible {
   outline: 3px dashed var(--azul-osc);
@@ -366,7 +368,23 @@ p {
   background: var(--crema);
 }
 
-.mini-tablero.vacio { min-height: 260px; }
+.mini-oculto { position: relative; }
+.mini-candado {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: var(--crema);
+  border: 3px solid var(--tinta);
+  border-radius: 999px;
+  box-shadow: 3px 4px 0 var(--tinta);
+}
 
 .mini-tablero span {
   display: flex;
@@ -409,6 +427,7 @@ p {
   max-width: 1100px;
   margin: 0 auto 22px;
 }
+.juego-top > .btn { justify-self: start; }
 
 .juego-top-der {
   display: flex;
@@ -941,12 +960,30 @@ p {
 }
 
 /* -------------------------------------------------------------- RESPONSIVO */
+/* Panel de peticiones (/dev) */
+.registro-red { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.registro-red ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.registro-red li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px 8px; align-items: baseline; font-size: 13px; }
+.red-metodo { font-weight: 800; font-size: 11px; }
+.red-ruta { font-size: 12px; overflow-wrap: anywhere; }
+.red-estado { font-weight: 800; font-size: 12px; padding: 0 6px; border-radius: 6px; border: 2px solid var(--tinta); }
+.red-estado.ok { background: #dcebc6; }
+.red-estado.error { background: #fbd0c6; }
+.red-ms { font-size: 11px; color: #6b5547; font-variant-numeric: tabular-nums; }
+.red-detalle { grid-column: 2 / -1; font-size: 12px; color: var(--rojo); }
+.red-mock { font-size: 12px; font-weight: 700; background: var(--amarillo); border: 2px solid var(--tinta); border-radius: 10px; padding: 6px 10px; margin: 0; }
+
 @media (max-width: 860px) {
   .solo-desktop { display: none !important; }
   .solo-movil { display: flex; }
   .meta-movil { display: flex; }
 
   .pantalla { padding: 16px 14px 32px; }
+
+  /* inicio: el saludo y los botones bajan debajo del logo */
+  .home-top { flex-wrap: wrap; gap: 12px; }
+  .home-usuario { width: 100%; }
+  .resultado-top { flex-wrap: wrap; gap: 10px; }
 
   /* inicio */
   .home-hero { grid-template-columns: 1fr; }
@@ -956,12 +993,13 @@ p {
 
   /* juego: una sola columna, controles al alcance del pulgar */
   .juego-top { grid-template-columns: auto 1fr auto; margin-bottom: 14px; }
-  .juego-cuerpo { display: flex; flex-direction: column; gap: 16px; max-width: 640px; }
+  .juego-cuerpo { display: flex; flex-direction: column; align-items: stretch; gap: 16px; max-width: 640px; }
   .panel { display: contents; }
   .tablero-wrap { order: 1; margin: 0 auto; }
   .tablero { box-shadow: 5px 6px 0 var(--tinta); }
   .acciones { order: 2; }
   .teclado { order: 3; padding: 12px; }
+  .panel > .btn { order: 4; } /* Terminar / Nuevo puzzle (/dev) van debajo del teclado */
   .teclado-grid { grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .tecla.borrar { grid-column: auto; flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 12px; }
   .tecla-num { font-size: 28px; }
