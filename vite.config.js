@@ -10,7 +10,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: 'http://127.0.0.1:8000',
         changeOrigin: true,
         // Las rutas de FastAPI no llevan prefijo /api (/puzzles, /rankings).
         rewrite: (path) => path.replace(/^\/api/, ''),
