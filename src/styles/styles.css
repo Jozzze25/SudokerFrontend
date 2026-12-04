@@ -366,7 +366,23 @@ p {
   background: var(--crema);
 }
 
-.mini-tablero.vacio { min-height: 260px; }
+.mini-oculto { position: relative; }
+.mini-candado {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: var(--crema);
+  border: 3px solid var(--tinta);
+  border-radius: 999px;
+  box-shadow: 3px 4px 0 var(--tinta);
+}
 
 .mini-tablero span {
   display: flex;

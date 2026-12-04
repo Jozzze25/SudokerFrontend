@@ -35,6 +35,12 @@ const ICONOS = {
       <path d="M12 14v-3M9 3h6" />
     </>
   ),
+  candado: (
+    <>
+      <path d="M6 11h12v9H6z" />
+      <path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" />
+    </>
+  ),
   brillo: <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" />,
 };
 
@@ -96,7 +102,7 @@ export function BarraDificultad({ nivel, pequena = false }) {
   );
 }
 
-/** Vista previa del tablero (solo pistas), usada en el inicio. */
+/** Dibujo de un tablero chico (solo pistas), usado en el inicio. */
 export function MiniTablero({ grilla }) {
   return (
     <div className="mini-tablero" aria-hidden="true">
