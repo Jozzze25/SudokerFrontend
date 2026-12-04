@@ -134,8 +134,10 @@ p {
   cursor: not-allowed;
 }
 
+/* La casilla elegida ya se marca con .sel; el foco del navegador no se dibuja */
+.celda:focus { outline: none; }
+
 .btn:focus-visible,
-.celda:focus-visible,
 .tecla:focus-visible,
 .filtro:focus-visible {
   outline: 3px dashed var(--azul-osc);
@@ -425,6 +427,7 @@ p {
   max-width: 1100px;
   margin: 0 auto 22px;
 }
+.juego-top > .btn { justify-self: start; }
 
 .juego-top-der {
   display: flex;
@@ -964,6 +967,11 @@ p {
 
   .pantalla { padding: 16px 14px 32px; }
 
+  /* inicio: el saludo y los botones bajan debajo del logo */
+  .home-top { flex-wrap: wrap; gap: 12px; }
+  .home-usuario { width: 100%; }
+  .resultado-top { flex-wrap: wrap; gap: 10px; }
+
   /* inicio */
   .home-hero { grid-template-columns: 1fr; }
   .home-izq { align-items: stretch; }
@@ -972,12 +980,13 @@ p {
 
   /* juego: una sola columna, controles al alcance del pulgar */
   .juego-top { grid-template-columns: auto 1fr auto; margin-bottom: 14px; }
-  .juego-cuerpo { display: flex; flex-direction: column; gap: 16px; max-width: 640px; }
+  .juego-cuerpo { display: flex; flex-direction: column; align-items: stretch; gap: 16px; max-width: 640px; }
   .panel { display: contents; }
   .tablero-wrap { order: 1; margin: 0 auto; }
   .tablero { box-shadow: 5px 6px 0 var(--tinta); }
   .acciones { order: 2; }
   .teclado { order: 3; padding: 12px; }
+  .panel > .btn { order: 4; } /* Terminar / Nuevo puzzle (/dev) van debajo del teclado */
   .teclado-grid { grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .tecla.borrar { grid-column: auto; flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 12px; }
   .tecla-num { font-size: 28px; }
